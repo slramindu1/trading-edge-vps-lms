@@ -9,6 +9,7 @@ import {
   IconUsers,
   IconBrush,
   IconDiscount2,
+  IconVideo,
   type Icon as TablerIcon,
 } from "@tabler/icons-react";
 import { Download } from "lucide-react";
@@ -72,6 +73,11 @@ const navMainItems = [
     url: "/builder/landing-testimonials",
     icon: IconBrush as TablerIcon,
     target: "_blank",
+  },
+  {
+    title: "Free Training",
+    url: "/admin/free-training",
+    icon: IconVideo as TablerIcon,
   },
 ];
 

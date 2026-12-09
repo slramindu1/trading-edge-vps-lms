@@ -18,14 +18,21 @@ import {
   rectSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -66,7 +73,6 @@ import {
 import { toast } from "sonner";
 import {
   Ban,
-  BarChart3,
   CalendarDays,
   Clock,
   Download,
@@ -86,6 +92,7 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  TrendingUp,
   Users,
   Video,
 } from "lucide-react";
@@ -713,15 +720,20 @@ export default function AdminFreeTrainingPage() {
     }
   };
 
+  const last30DaysTotal = React.useMemo(
+    () => chartData.reduce((acc, curr) => acc + curr.signups, 0),
+    [chartData]
+  );
+
   return (
-    <div className="flex flex-col gap-6 py-4 md:py-6">
-      {/* Page Header (matching Dashboard / Students / Topics) */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
+      {/* Page Header (matching Dashboard) */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-1">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Free Training</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Control landing page Navbar visibility and manage Free Training
-            video gallery order.
+            Manage landing Navbar visibility, Free Training video gallery, and
+            email access analytics.
           </p>
         </div>
 
@@ -746,397 +758,382 @@ export default function AdminFreeTrainingPage() {
         </div>
       </div>
 
-      <Tabs defaultValue="videos" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="videos" className="gap-2 cursor-pointer">
-            <Video className="w-4 h-4" />
-            Video Gallery
-          </TabsTrigger>
-          <TabsTrigger value="analytics" className="gap-2 cursor-pointer">
-            <BarChart3 className="w-4 h-4" />
-            Analytics &amp; Email Leads ({analyticsStats.uniqueEmails})
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="videos" className="space-y-6">
-          {/* Stats Row (matching SectionCards / UserStats) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="p-4 flex flex-col justify-between gap-1">
-              <span className="text-xs text-muted-foreground font-medium">
-                Total Videos
-              </span>
-              <div className="flex items-center justify-between">
-                <span className="text-2xl font-bold">{videos.length}</span>
-                <Film className="w-4 h-4 text-muted-foreground" />
-              </div>
-            </Card>
-
-            <Card className="p-4 flex flex-col justify-between gap-1">
-              <span className="text-xs text-muted-foreground font-medium">
-                Published
-              </span>
-              <div className="flex items-center justify-between">
-                <span className="text-2xl font-bold">{publishedCount}</span>
-                <Eye className="w-4 h-4 text-emerald-500" />
-              </div>
-            </Card>
-
-            <Card className="p-4 flex flex-col justify-between gap-1">
-              <span className="text-xs text-muted-foreground font-medium">
-                Intro Video
-              </span>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold truncate">
-                  {introVideo ? introVideo.title : "Not Set"}
-                </span>
-                <Sparkles className="w-4 h-4 text-blue-500 shrink-0" />
-              </div>
-            </Card>
-
-            <Card className="p-4 flex flex-col justify-between gap-1">
-              <span className="text-xs text-muted-foreground font-medium">
-                Navbar Menu Status
-              </span>
-              <div className="flex items-center justify-between">
-                <Badge variant={enabled ? "default" : "secondary"}>
-                  {enabled ? "Visible" : "Hidden"}
-                </Badge>
-                <Video className="w-4 h-4 text-muted-foreground" />
-              </div>
-            </Card>
-          </div>
-
-          {/* Search & Filter Bar (matching Students page) */}
-          <Card className="p-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  placeholder="Search videos by title..."
-                  className="pl-10"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
-                  Status:
-                </span>
-                <div className="flex gap-1">
-                  {(["all", "published", "hidden"] as const).map((status) => (
-                    <Button
-                      key={status}
-                      variant={statusFilter === status ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => setStatusFilter(status)}
-                      className="capitalize text-xs h-8 px-3 cursor-pointer"
-                    >
-                      {status}
-                    </Button>
-                  ))}
-                </div>
-              </div>
+      {/* Dashboard-style SectionCards */}
+      <div className="*:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card grid grid-cols-1 gap-4 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
+        <Card className="@container/card">
+          <CardHeader>
+            <CardDescription>Total Access Requests</CardDescription>
+            <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+              {analyticsStats.totalRequests}
+            </CardTitle>
+            <CardAction>
+              <Badge variant="outline">
+                <Mail className="size-3.5" />
+                Leads
+              </Badge>
+            </CardAction>
+          </CardHeader>
+          <CardFooter className="flex-col items-start gap-1.5 text-sm">
+            <div className="line-clamp-1 flex gap-2 font-medium">
+              {analyticsStats.todaySignups} requests today{" "}
+              <TrendingUp className="size-4" />
             </div>
-          </Card>
-
-          {/* Video Gallery Grid with Drag & Drop */}
-          {loading ? (
-            <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
-              <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-              Loading Free Training videos...
+            <div className="text-muted-foreground">
+              Total Free Training email submissions
             </div>
-          ) : filteredVideos.length === 0 ? (
-            <Card className="p-12 text-center border-dashed">
-              <Video className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-              <h2 className="text-lg font-semibold">
-                {videos.length === 0 ? "No Videos Added Yet" : "No Matching Videos"}
-              </h2>
-              <p className="text-sm text-muted-foreground mt-1 mb-4">
-                {videos.length === 0
-                  ? "Add your first Free Training video to populate the gallery."
-                  : "Try clearing your search or status filter."}
-              </p>
-              {videos.length === 0 && (
-                <Button onClick={handleOpenAdd} className="cursor-pointer">
-                  <Plus className="w-4 h-4 mr-1.5" />
-                  Add Video
-                </Button>
-              )}
-            </Card>
-          ) : (
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
-            >
-              <SortableContext
-                items={filteredVideos.map((v) => v.id)}
-                strategy={rectSortingStrategy}
-              >
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                  {filteredVideos.map((video, index) => (
-                    <SortableVideoCard
-                      key={video.id}
-                      video={video}
-                      index={index}
-                      dragDisabled={isFiltered}
-                      onEdit={handleEdit}
-                      onDelete={handleDelete}
-                      onTogglePublish={handleTogglePublish}
-                      onSetIntro={handleSetIntro}
-                    />
-                  ))}
-                </div>
-              </SortableContext>
-            </DndContext>
-          )}
-        </TabsContent>
+          </CardFooter>
+        </Card>
 
-        <TabsContent value="analytics" className="space-y-6">
-          {/* Analytics Stat Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="p-4 flex flex-col justify-between gap-1">
-              <span className="text-xs text-muted-foreground font-medium">
-                Total Access Requests
-              </span>
-              <div className="flex items-center justify-between">
-                <span className="text-2xl font-bold">
-                  {analyticsStats.totalRequests}
-                </span>
-                <Mail className="w-4 h-4 text-primary" />
-              </div>
-            </Card>
+        <Card className="@container/card">
+          <CardHeader>
+            <CardDescription>Unique Email Leads</CardDescription>
+            <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+              {analyticsStats.uniqueEmails}
+            </CardTitle>
+            <CardAction>
+              <Badge variant="outline">
+                <Users className="size-3.5" />
+                Verified
+              </Badge>
+            </CardAction>
+          </CardHeader>
+          <CardFooter className="flex-col items-start gap-1.5 text-sm">
+            <div className="line-clamp-1 flex gap-2 font-medium">
+              {analyticsStats.last7DaysSignups} in the last 7 days{" "}
+              <CalendarDays className="size-4" />
+            </div>
+            <div className="text-muted-foreground">
+              Distinct users unlocked via email
+            </div>
+          </CardFooter>
+        </Card>
 
-            <Card className="p-4 flex flex-col justify-between gap-1">
-              <span className="text-xs text-muted-foreground font-medium">
-                Unique Emails
-              </span>
-              <div className="flex items-center justify-between">
-                <span className="text-2xl font-bold">
-                  {analyticsStats.uniqueEmails}
-                </span>
-                <Users className="w-4 h-4 text-emerald-500" />
-              </div>
-            </Card>
+        <Card className="@container/card">
+          <CardHeader>
+            <CardDescription>Published Videos</CardDescription>
+            <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+              {publishedCount}
+            </CardTitle>
+            <CardAction>
+              <Badge variant="outline">
+                <Film className="size-3.5" />
+                {videos.length} Total
+              </Badge>
+            </CardAction>
+          </CardHeader>
+          <CardFooter className="flex-col items-start gap-1.5 text-sm">
+            <div className="line-clamp-1 flex gap-2 font-medium">
+              {introVideo ? `Intro: ${introVideo.title}` : "No intro video set"}{" "}
+              <Sparkles className="size-4 shrink-0" />
+            </div>
+            <div className="text-muted-foreground">
+              Active videos in Free Training gallery
+            </div>
+          </CardFooter>
+        </Card>
 
-            <Card className="p-4 flex flex-col justify-between gap-1">
-              <span className="text-xs text-muted-foreground font-medium">
-                Last 7 Days
-              </span>
-              <div className="flex items-center justify-between">
-                <span className="text-2xl font-bold">
-                  {analyticsStats.last7DaysSignups}
-                </span>
-                <CalendarDays className="w-4 h-4 text-blue-500" />
-              </div>
-            </Card>
+        <Card className="@container/card">
+          <CardHeader>
+            <CardDescription>Navbar Menu Status</CardDescription>
+            <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+              {enabled ? "Visible" : "Hidden"}
+            </CardTitle>
+            <CardAction>
+              <Badge variant={enabled ? "default" : "secondary"}>
+                <Globe className="size-3.5" />
+                {enabled ? "ON" : "OFF"}
+              </Badge>
+            </CardAction>
+          </CardHeader>
+          <CardFooter className="flex-col items-start gap-1.5 text-sm">
+            <div className="line-clamp-1 flex gap-2 font-medium">
+              {enabled
+                ? "Shown in landing navigation"
+                : "Hidden from landing navigation"}
+            </div>
+            <div className="text-muted-foreground">
+              Toggle above to show or hide menu link
+            </div>
+          </CardFooter>
+        </Card>
+      </div>
 
-            <Card className="p-4 flex flex-col justify-between gap-1">
-              <span className="text-xs text-muted-foreground font-medium">
-                Today&apos;s Signups
-              </span>
-              <div className="flex items-center justify-between">
-                <span className="text-2xl font-bold">
-                  {analyticsStats.todaySignups}
-                </span>
-                <Sparkles className="w-4 h-4 text-amber-500" />
-              </div>
-            </Card>
-          </div>
-
-          {/* 30-Day Signups Bar Chart (matching Dashboard ChartAreaInteractive) */}
-          <Card className="@container/card">
-            <CardHeader>
-              <CardTitle>Free Training Signups</CardTitle>
-              <CardDescription>
-                Daily email access requests for the last 30 days
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
-              <ChartContainer
-                config={signupsChartConfig}
-                className="aspect-auto h-[260px] w-full"
-              >
-                <BarChart data={chartData} margin={{ left: 12, right: 12 }}>
-                  <CartesianGrid vertical={false} />
-                  <XAxis
-                    dataKey="date"
-                    tickLine={false}
-                    axisLine={false}
-                    tickMargin={8}
-                    interval="preserveStartEnd"
-                    tickFormatter={(value) => {
-                      const date = new Date(value);
-                      return date.toLocaleDateString("en-US", {
+      {/* Dashboard-style 30-Day Signups Chart */}
+      <Card className="@container/card">
+        <CardHeader>
+          <CardTitle>Free Training Signups</CardTitle>
+          <CardDescription>
+            <span className="hidden @[540px]/card:block">
+              Total for the last 30 days: {last30DaysTotal}
+            </span>
+            <span className="@[540px]/card:hidden">
+              Last 30 days: {last30DaysTotal}
+            </span>
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
+          <ChartContainer
+            config={signupsChartConfig}
+            className="aspect-auto h-[260px] w-full"
+          >
+            <BarChart data={chartData} margin={{ left: 12, right: 12 }}>
+              <CartesianGrid vertical={false} />
+              <XAxis
+                dataKey="date"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                interval="preserveStartEnd"
+                tickFormatter={(value) => {
+                  const date = new Date(value);
+                  return date.toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                  });
+                }}
+              />
+              <ChartTooltip
+                content={
+                  <ChartTooltipContent
+                    className="w-[150px]"
+                    labelFormatter={(value) =>
+                      new Date(value).toLocaleDateString("en-US", {
                         month: "short",
                         day: "numeric",
-                      });
-                    }}
-                  />
-                  <ChartTooltip
-                    content={
-                      <ChartTooltipContent
-                        className="w-[150px]"
-                        labelFormatter={(value) =>
-                          new Date(value).toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })
-                        }
-                      />
+                        year: "numeric",
+                      })
                     }
                   />
-                  <Bar dataKey="signups" fill="var(--color-signups)" radius={4} />
-                </BarChart>
-              </ChartContainer>
-            </CardContent>
-          </Card>
+                }
+              />
+              <Bar dataKey="signups" fill="var(--color-signups)" radius={4} />
+            </BarChart>
+          </ChartContainer>
+        </CardContent>
+      </Card>
 
-          {/* Email & Name Leads Table */}
-          <Card className="p-4 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-semibold">
-                  Submitted Names &amp; Emails
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  Every user who requested Free Training access via email
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="relative w-full sm:w-72">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    placeholder="Search name or email..."
-                    className="pl-9 h-9"
-                    value={leadSearch}
-                    onChange={(e) => setLeadSearch(e.target.value)}
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleExportCsv}
-                  className="gap-1.5 h-9 cursor-pointer shrink-0"
-                >
-                  <Download className="w-4 h-4" />
-                  Export CSV
-                </Button>
-              </div>
+      {/* Video Gallery Section (matching Dashboard Recent Sections) */}
+      <div className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold">Video Gallery</h2>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:w-64">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Search videos..."
+                className="pl-9 h-9"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
             </div>
+            {(["all", "published", "hidden"] as const).map((status) => (
+              <Button
+                key={status}
+                variant={statusFilter === status ? "default" : "outline"}
+                size="sm"
+                onClick={() => setStatusFilter(status)}
+                className="capitalize text-xs h-9 px-3 cursor-pointer"
+              >
+                {status}
+              </Button>
+            ))}
+          </div>
+        </div>
 
-            <div className="rounded-md border border-border overflow-x-auto">
-              <Table>
-                <TableHeader>
+        {loading ? (
+          <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
+            <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+            Loading Free Training videos...
+          </div>
+        ) : filteredVideos.length === 0 ? (
+          <Card className="p-12 text-center border-dashed">
+            <Video className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+            <h3 className="text-lg font-semibold">
+              {videos.length === 0
+                ? "No Videos Added Yet"
+                : "No Matching Videos"}
+            </h3>
+            <p className="text-sm text-muted-foreground mt-1 mb-4">
+              {videos.length === 0
+                ? "Add your first Free Training video to populate the gallery."
+                : "Try clearing your search or status filter."}
+            </p>
+            {videos.length === 0 && (
+              <Button onClick={handleOpenAdd} className="cursor-pointer">
+                <Plus className="w-4 h-4 mr-1.5" />
+                Add Video
+              </Button>
+            )}
+          </Card>
+        ) : (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={filteredVideos.map((v) => v.id)}
+              strategy={rectSortingStrategy}
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {filteredVideos.map((video, index) => (
+                  <SortableVideoCard
+                    key={video.id}
+                    video={video}
+                    index={index}
+                    dragDisabled={isFiltered}
+                    onEdit={handleEdit}
+                    onDelete={handleDelete}
+                    onTogglePublish={handleTogglePublish}
+                    onSetIntro={handleSetIntro}
+                  />
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
+        )}
+      </div>
+
+      {/* Email & Name Leads Table */}
+      <div className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold">Submitted Names &amp; Emails</h2>
+            <p className="text-xs text-muted-foreground">
+              Manage access, force re-verification, block, or delete leads
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="relative w-full sm:w-72">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Search name or email..."
+                className="pl-9 h-9"
+                value={leadSearch}
+                onChange={(e) => setLeadSearch(e.target.value)}
+              />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleExportCsv}
+              className="gap-1.5 h-9 cursor-pointer shrink-0"
+            >
+              <Download className="w-4 h-4" />
+              Export CSV
+            </Button>
+          </div>
+        </div>
+
+        <Card className="p-0 overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12">#</TableHead>
+                  <TableHead>First Name</TableHead>
+                  <TableHead>Last Name</TableHead>
+                  <TableHead>Email Address</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Requested At</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredLeads.length === 0 ? (
                   <TableRow>
-                    <TableHead className="w-12">#</TableHead>
-                    <TableHead>First Name</TableHead>
-                    <TableHead>Last Name</TableHead>
-                    <TableHead>Email Address</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Requested At</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableCell
+                      colSpan={7}
+                      className="text-center py-8 text-sm text-muted-foreground"
+                    >
+                      No email signups found yet.
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredLeads.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={7}
-                        className="text-center py-8 text-sm text-muted-foreground"
-                      >
-                        No email signups found yet.
+                ) : (
+                  filteredLeads.map((lead, idx) => (
+                    <TableRow key={lead.id}>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {idx + 1}
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {lead.firstName || "—"}
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {lead.lastName || "—"}
+                      </TableCell>
+                      <TableCell>{lead.email}</TableCell>
+                      <TableCell>
+                        {lead.isBlocked ? (
+                          <Badge variant="destructive">Blocked</Badge>
+                        ) : lead.requiresReverify ? (
+                          <Badge variant="secondary">Re-verify</Badge>
+                        ) : (
+                          <Badge variant="default">Active</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                        {new Date(lead.createdAt).toLocaleString()}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleLeadAction(lead, "reverify")}
+                            title="Force user to re-verify email"
+                            className="h-7 px-2 text-xs gap-1 cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            Re-verify
+                          </Button>
+                          <Button
+                            type="button"
+                            variant={lead.isBlocked ? "outline" : "secondary"}
+                            size="sm"
+                            onClick={() =>
+                              handleLeadAction(
+                                lead,
+                                lead.isBlocked ? "unblock" : "block"
+                              )
+                            }
+                            title={lead.isBlocked ? "Unblock user" : "Block user"}
+                            className="h-7 px-2 text-xs gap-1 cursor-pointer"
+                          >
+                            {lead.isBlocked ? (
+                              <>
+                                <ShieldCheck className="w-3 h-3 text-emerald-500" />
+                                Unblock
+                              </>
+                            ) : (
+                              <>
+                                <Ban className="w-3 h-3 text-amber-500" />
+                                Block
+                              </>
+                            )}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDeleteLead(lead)}
+                            title="Delete user"
+                            className="h-7 w-7 text-destructive hover:text-destructive cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
-                  ) : (
-                    filteredLeads.map((lead, idx) => (
-                      <TableRow key={lead.id}>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {idx + 1}
-                        </TableCell>
-                        <TableCell className="font-medium">
-                          {lead.firstName || "—"}
-                        </TableCell>
-                        <TableCell className="font-medium">
-                          {lead.lastName || "—"}
-                        </TableCell>
-                        <TableCell>{lead.email}</TableCell>
-                        <TableCell>
-                          {lead.isBlocked ? (
-                            <Badge variant="destructive">Blocked</Badge>
-                          ) : lead.requiresReverify ? (
-                            <Badge variant="secondary">Re-verify</Badge>
-                          ) : (
-                            <Badge variant="default">Active</Badge>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                          {new Date(lead.createdAt).toLocaleString()}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-1">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleLeadAction(lead, "reverify")}
-                              title="Force user to re-verify email"
-                              className="h-7 px-2 text-xs gap-1 cursor-pointer"
-                            >
-                              <RotateCcw className="w-3 h-3" />
-                              Re-verify
-                            </Button>
-                            <Button
-                              type="button"
-                              variant={lead.isBlocked ? "outline" : "secondary"}
-                              size="sm"
-                              onClick={() =>
-                                handleLeadAction(
-                                  lead,
-                                  lead.isBlocked ? "unblock" : "block"
-                                )
-                              }
-                              title={
-                                lead.isBlocked ? "Unblock user" : "Block user"
-                              }
-                              className="h-7 px-2 text-xs gap-1 cursor-pointer"
-                            >
-                              {lead.isBlocked ? (
-                                <>
-                                  <ShieldCheck className="w-3 h-3 text-emerald-500" />
-                                  Unblock
-                                </>
-                              ) : (
-                                <>
-                                  <Ban className="w-3 h-3 text-amber-500" />
-                                  Block
-                                </>
-                              )}
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleDeleteLead(lead)}
-                              title="Delete user"
-                              className="h-7 w-7 text-destructive hover:text-destructive cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </Card>
-        </TabsContent>
-      </Tabs>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </Card>
+      </div>
 
       {/* Add / Edit Video Modal */}
       <Dialog

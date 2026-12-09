@@ -33,6 +33,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import Uploader from "@/components/file-uploader/Uploader";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -68,6 +76,57 @@ interface FreeTrainingVideo {
   position: number;
   isPublished: boolean;
   isIntro: boolean;
+}
+
+type VideoSourceType = "bunny" | "youtube" | "drive" | "vimeo" | "direct";
+
+const VIDEO_SOURCE_OPTIONS: {
+  value: VideoSourceType;
+  label: string;
+  inputLabel: string;
+  placeholder: string;
+}[] = [
+  {
+    value: "bunny",
+    label: "Bunny Stream",
+    inputLabel: "Bunny Video ID or Embed URL",
+    placeholder: "e.g. a1b2c3d4-... or https://iframe.mediadelivery.net/...",
+  },
+  {
+    value: "youtube",
+    label: "YouTube",
+    inputLabel: "YouTube Video URL",
+    placeholder: "e.g. https://www.youtube.com/watch?v=...",
+  },
+  {
+    value: "drive",
+    label: "Google Drive",
+    inputLabel: "Google Drive Video Link",
+    placeholder: "e.g. https://drive.google.com/file/d/.../view",
+  },
+  {
+    value: "vimeo",
+    label: "Vimeo",
+    inputLabel: "Vimeo Video URL",
+    placeholder: "e.g. https://vimeo.com/...",
+  },
+  {
+    value: "direct",
+    label: "Direct MP4 / Custom URL",
+    inputLabel: "Direct Video URL",
+    placeholder: "e.g. https://cdn.example.com/video.mp4",
+  },
+];
+
+function detectVideoSource(url: string): VideoSourceType {
+  const lower = url.toLowerCase();
+  if (lower.includes("youtube.com") || lower.includes("youtu.be")) return "youtube";
+  if (lower.includes("drive.google.com")) return "drive";
+  if (lower.includes("vimeo.com")) return "vimeo";
+  if (/^https?:\/\//i.test(url) && !lower.includes("mediadelivery.net")) {
+    return "direct";
+  }
+  return "bunny";
 }
 
 function SortableVideoCard({
@@ -263,6 +322,7 @@ export default function AdminFreeTrainingPage() {
   // Modal state
   const [modalOpen, setModalOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [videoSource, setVideoSource] = React.useState<VideoSourceType>("bunny");
   const [title, setTitle] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [videoUrl, setVideoUrl] = React.useState("");
@@ -278,6 +338,7 @@ export default function AdminFreeTrainingPage() {
 
   const resetForm = React.useCallback(() => {
     setEditingId(null);
+    setVideoSource("bunny");
     setTitle("");
     setDescription("");
     setVideoUrl("");
@@ -348,6 +409,7 @@ export default function AdminFreeTrainingPage() {
 
   const handleEdit = (v: FreeTrainingVideo) => {
     setEditingId(v.id);
+    setVideoSource(detectVideoSource(v.videoUrl));
     setTitle(v.title);
     setDescription(v.description || "");
     setVideoUrl(v.videoUrl);
@@ -678,14 +740,14 @@ export default function AdminFreeTrainingPage() {
           if (!open) resetForm();
         }}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {editingId ? "Edit Free Training Video" : "Add Free Training Video"}
             </DialogTitle>
             <DialogDescription>
-              Paste a Bunny Stream Video ID, YouTube/Vimeo link, or direct MP4
-              URL.
+              Choose your video platform (Bunny, YouTube, Google Drive, Vimeo,
+              or Direct URL) and upload a thumbnail.
             </DialogDescription>
           </DialogHeader>
 
@@ -701,18 +763,30 @@ export default function AdminFreeTrainingPage() {
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="ft-video-url">Bunny Video ID or Video URL</Label>
-              <Input
-                id="ft-video-url"
-                placeholder="e.g. a1b2c3d4-... or https://..."
-                value={videoUrl}
-                onChange={(e) => setVideoUrl(e.target.value)}
-                required
-              />
-            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>Video Source</Label>
+                <Select
+                  value={videoSource}
+                  onValueChange={(val: VideoSourceType) => setVideoSource(val)}
+                >
+                  <SelectTrigger className="w-full cursor-pointer">
+                    <SelectValue placeholder="Select Video Source" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {VIDEO_SOURCE_OPTIONS.map((opt) => (
+                      <SelectItem
+                        key={opt.value}
+                        value={opt.value}
+                        className="cursor-pointer"
+                      >
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="ft-duration">Duration</Label>
                 <Input
@@ -722,15 +796,34 @@ export default function AdminFreeTrainingPage() {
                   onChange={(e) => setDuration(e.target.value)}
                 />
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="ft-thumb">Thumbnail URL (Optional)</Label>
-                <Input
-                  id="ft-thumb"
-                  placeholder="https://..."
-                  value={thumbnailUrl}
-                  onChange={(e) => setThumbnailUrl(e.target.value)}
-                />
-              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ft-video-url">
+                {
+                  VIDEO_SOURCE_OPTIONS.find((o) => o.value === videoSource)
+                    ?.inputLabel
+                }
+              </Label>
+              <Input
+                id="ft-video-url"
+                placeholder={
+                  VIDEO_SOURCE_OPTIONS.find((o) => o.value === videoSource)
+                    ?.placeholder
+                }
+                value={videoUrl}
+                onChange={(e) => setVideoUrl(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Thumbnail</Label>
+              <Uploader
+                key={editingId || "new-video"}
+                onFileUpload={(url) => setThumbnailUrl(url)}
+                defaultValue={thumbnailUrl || undefined}
+              />
             </div>
 
             <div className="space-y-1.5">

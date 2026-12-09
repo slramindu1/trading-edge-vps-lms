@@ -18,13 +18,29 @@ import {
   rectSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 import {
   Dialog,
   DialogContent,
@@ -49,13 +65,17 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import {
+  BarChart3,
+  CalendarDays,
   Clock,
+  Download,
   Eye,
   EyeOff,
   Film,
   Globe,
   GripVertical,
   Loader2,
+  Mail,
   MoreVertical,
   Pencil,
   Play,
@@ -63,8 +83,31 @@ import {
   Search,
   Sparkles,
   Trash2,
+  Users,
   Video,
 } from "lucide-react";
+
+interface FreeTrainingLead {
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  createdAt: string;
+}
+
+interface AnalyticsStats {
+  totalRequests: number;
+  uniqueEmails: number;
+  last7DaysSignups: number;
+  todaySignups: number;
+}
+
+const signupsChartConfig = {
+  signups: {
+    label: "Signups",
+    color: "var(--chart-1)",
+  },
+} satisfies ChartConfig;
 
 interface FreeTrainingVideo {
   id: string;
@@ -319,6 +362,19 @@ export default function AdminFreeTrainingPage() {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<"all" | "published" | "hidden">("all");
 
+  // Analytics & Email Leads state
+  const [analyticsStats, setAnalyticsStats] = React.useState<AnalyticsStats>({
+    totalRequests: 0,
+    uniqueEmails: 0,
+    last7DaysSignups: 0,
+    todaySignups: 0,
+  });
+  const [chartData, setChartData] = React.useState<
+    { date: string; signups: number }[]
+  >([]);
+  const [leads, setLeads] = React.useState<FreeTrainingLead[]>([]);
+  const [leadSearch, setLeadSearch] = React.useState("");
+
   // Modal state
   const [modalOpen, setModalOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
@@ -351,18 +407,25 @@ export default function AdminFreeTrainingPage() {
   const loadData = React.useCallback(async () => {
     setLoading(true);
     try {
-      const [settingsRes, videosRes] = await Promise.all([
+      const [settingsRes, videosRes, analyticsRes] = await Promise.all([
         fetch("/api/admin/free-training/settings", { cache: "no-store" }),
         fetch("/api/admin/free-training/videos", { cache: "no-store" }),
+        fetch("/api/admin/free-training/analytics", { cache: "no-store" }),
       ]);
       const settingsData = await settingsRes.json();
       const videosData = await videosRes.json();
+      const analyticsData = await analyticsRes.json();
 
       if (settingsRes.ok) {
         setEnabled(Boolean(settingsData.freeTrainingEnabled));
       }
       if (videosRes.ok) {
         setVideos(videosData.videos || []);
+      }
+      if (analyticsRes.ok) {
+        if (analyticsData.stats) setAnalyticsStats(analyticsData.stats);
+        setChartData(analyticsData.chartData || []);
+        setLeads(analyticsData.leads || []);
       }
     } catch {
       toast.error("Failed to load Free Training data");
@@ -566,6 +629,38 @@ export default function AdminFreeTrainingPage() {
     return matchesSearch && matchesStatus;
   });
 
+  const filteredLeads = leads.filter((lead) => {
+    const q = leadSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      lead.email.toLowerCase().includes(q) ||
+      (lead.firstName || "").toLowerCase().includes(q) ||
+      (lead.lastName || "").toLowerCase().includes(q)
+    );
+  });
+
+  const handleExportCsv = () => {
+    if (filteredLeads.length === 0) {
+      toast.error("No leads to export");
+      return;
+    }
+    const header = ["First Name", "Last Name", "Email", "Requested At"];
+    const rows = filteredLeads.map((l) => [
+      `"${(l.firstName || "").replace(/"/g, '""')}"`,
+      `"${(l.lastName || "").replace(/"/g, '""')}"`,
+      `"${l.email.replace(/"/g, '""')}"`,
+      `"${new Date(l.createdAt).toISOString()}"`,
+    ]);
+    const csv = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `free-training-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="flex flex-col gap-6 py-4 md:py-6">
       {/* Page Header (matching Dashboard / Students / Topics) */}
@@ -599,138 +694,334 @@ export default function AdminFreeTrainingPage() {
         </div>
       </div>
 
-      {/* Stats Row (matching SectionCards / UserStats) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="p-4 flex flex-col justify-between gap-1">
-          <span className="text-xs text-muted-foreground font-medium">
-            Total Videos
-          </span>
-          <div className="flex items-center justify-between">
-            <span className="text-2xl font-bold">{videos.length}</span>
-            <Film className="w-4 h-4 text-muted-foreground" />
-          </div>
-        </Card>
+      <Tabs defaultValue="videos" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="videos" className="gap-2 cursor-pointer">
+            <Video className="w-4 h-4" />
+            Video Gallery
+          </TabsTrigger>
+          <TabsTrigger value="analytics" className="gap-2 cursor-pointer">
+            <BarChart3 className="w-4 h-4" />
+            Analytics &amp; Email Leads ({analyticsStats.uniqueEmails})
+          </TabsTrigger>
+        </TabsList>
 
-        <Card className="p-4 flex flex-col justify-between gap-1">
-          <span className="text-xs text-muted-foreground font-medium">
-            Published
-          </span>
-          <div className="flex items-center justify-between">
-            <span className="text-2xl font-bold">{publishedCount}</span>
-            <Eye className="w-4 h-4 text-emerald-500" />
-          </div>
-        </Card>
+        <TabsContent value="videos" className="space-y-6">
+          {/* Stats Row (matching SectionCards / UserStats) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card className="p-4 flex flex-col justify-between gap-1">
+              <span className="text-xs text-muted-foreground font-medium">
+                Total Videos
+              </span>
+              <div className="flex items-center justify-between">
+                <span className="text-2xl font-bold">{videos.length}</span>
+                <Film className="w-4 h-4 text-muted-foreground" />
+              </div>
+            </Card>
 
-        <Card className="p-4 flex flex-col justify-between gap-1">
-          <span className="text-xs text-muted-foreground font-medium">
-            Intro Video
-          </span>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold truncate">
-              {introVideo ? introVideo.title : "Not Set"}
-            </span>
-            <Sparkles className="w-4 h-4 text-blue-500 shrink-0" />
-          </div>
-        </Card>
+            <Card className="p-4 flex flex-col justify-between gap-1">
+              <span className="text-xs text-muted-foreground font-medium">
+                Published
+              </span>
+              <div className="flex items-center justify-between">
+                <span className="text-2xl font-bold">{publishedCount}</span>
+                <Eye className="w-4 h-4 text-emerald-500" />
+              </div>
+            </Card>
 
-        <Card className="p-4 flex flex-col justify-between gap-1">
-          <span className="text-xs text-muted-foreground font-medium">
-            Navbar Menu Status
-          </span>
-          <div className="flex items-center justify-between">
-            <Badge variant={enabled ? "default" : "secondary"}>
-              {enabled ? "Visible" : "Hidden"}
-            </Badge>
-            <Video className="w-4 h-4 text-muted-foreground" />
-          </div>
-        </Card>
-      </div>
+            <Card className="p-4 flex flex-col justify-between gap-1">
+              <span className="text-xs text-muted-foreground font-medium">
+                Intro Video
+              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold truncate">
+                  {introVideo ? introVideo.title : "Not Set"}
+                </span>
+                <Sparkles className="w-4 h-4 text-blue-500 shrink-0" />
+              </div>
+            </Card>
 
-      {/* Search & Filter Bar (matching Students page) */}
-      <Card className="p-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Search videos by title..."
-              className="pl-10"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+            <Card className="p-4 flex flex-col justify-between gap-1">
+              <span className="text-xs text-muted-foreground font-medium">
+                Navbar Menu Status
+              </span>
+              <div className="flex items-center justify-between">
+                <Badge variant={enabled ? "default" : "secondary"}>
+                  {enabled ? "Visible" : "Hidden"}
+                </Badge>
+                <Video className="w-4 h-4 text-muted-foreground" />
+              </div>
+            </Card>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
-              Status:
-            </span>
-            <div className="flex gap-1">
-              {(["all", "published", "hidden"] as const).map((status) => (
-                <Button
-                  key={status}
-                  variant={statusFilter === status ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setStatusFilter(status)}
-                  className="capitalize text-xs h-8 px-3 cursor-pointer"
-                >
-                  {status}
-                </Button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </Card>
-
-      {/* Video Gallery Grid with Drag & Drop */}
-      {loading ? (
-        <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
-          <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-          Loading Free Training videos...
-        </div>
-      ) : filteredVideos.length === 0 ? (
-        <Card className="p-12 text-center border-dashed">
-          <Video className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-          <h2 className="text-lg font-semibold">
-            {videos.length === 0 ? "No Videos Added Yet" : "No Matching Videos"}
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1 mb-4">
-            {videos.length === 0
-              ? "Add your first Free Training video to populate the gallery."
-              : "Try clearing your search or status filter."}
-          </p>
-          {videos.length === 0 && (
-            <Button onClick={handleOpenAdd} className="cursor-pointer">
-              <Plus className="w-4 h-4 mr-1.5" />
-              Add Video
-            </Button>
-          )}
-        </Card>
-      ) : (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-        >
-          <SortableContext
-            items={filteredVideos.map((v) => v.id)}
-            strategy={rectSortingStrategy}
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredVideos.map((video, index) => (
-                <SortableVideoCard
-                  key={video.id}
-                  video={video}
-                  index={index}
-                  dragDisabled={isFiltered}
-                  onEdit={handleEdit}
-                  onDelete={handleDelete}
-                  onTogglePublish={handleTogglePublish}
-                  onSetIntro={handleSetIntro}
+          {/* Search & Filter Bar (matching Students page) */}
+          <Card className="p-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search videos by title..."
+                  className="pl-10"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
                 />
-              ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
+                  Status:
+                </span>
+                <div className="flex gap-1">
+                  {(["all", "published", "hidden"] as const).map((status) => (
+                    <Button
+                      key={status}
+                      variant={statusFilter === status ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setStatusFilter(status)}
+                      className="capitalize text-xs h-8 px-3 cursor-pointer"
+                    >
+                      {status}
+                    </Button>
+                  ))}
+                </div>
+              </div>
             </div>
-          </SortableContext>
-        </DndContext>
-      )}
+          </Card>
+
+          {/* Video Gallery Grid with Drag & Drop */}
+          {loading ? (
+            <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
+              <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+              Loading Free Training videos...
+            </div>
+          ) : filteredVideos.length === 0 ? (
+            <Card className="p-12 text-center border-dashed">
+              <Video className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+              <h2 className="text-lg font-semibold">
+                {videos.length === 0 ? "No Videos Added Yet" : "No Matching Videos"}
+              </h2>
+              <p className="text-sm text-muted-foreground mt-1 mb-4">
+                {videos.length === 0
+                  ? "Add your first Free Training video to populate the gallery."
+                  : "Try clearing your search or status filter."}
+              </p>
+              {videos.length === 0 && (
+                <Button onClick={handleOpenAdd} className="cursor-pointer">
+                  <Plus className="w-4 h-4 mr-1.5" />
+                  Add Video
+                </Button>
+              )}
+            </Card>
+          ) : (
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+            >
+              <SortableContext
+                items={filteredVideos.map((v) => v.id)}
+                strategy={rectSortingStrategy}
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                  {filteredVideos.map((video, index) => (
+                    <SortableVideoCard
+                      key={video.id}
+                      video={video}
+                      index={index}
+                      dragDisabled={isFiltered}
+                      onEdit={handleEdit}
+                      onDelete={handleDelete}
+                      onTogglePublish={handleTogglePublish}
+                      onSetIntro={handleSetIntro}
+                    />
+                  ))}
+                </div>
+              </SortableContext>
+            </DndContext>
+          )}
+        </TabsContent>
+
+        <TabsContent value="analytics" className="space-y-6">
+          {/* Analytics Stat Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card className="p-4 flex flex-col justify-between gap-1">
+              <span className="text-xs text-muted-foreground font-medium">
+                Total Access Requests
+              </span>
+              <div className="flex items-center justify-between">
+                <span className="text-2xl font-bold">
+                  {analyticsStats.totalRequests}
+                </span>
+                <Mail className="w-4 h-4 text-primary" />
+              </div>
+            </Card>
+
+            <Card className="p-4 flex flex-col justify-between gap-1">
+              <span className="text-xs text-muted-foreground font-medium">
+                Unique Emails
+              </span>
+              <div className="flex items-center justify-between">
+                <span className="text-2xl font-bold">
+                  {analyticsStats.uniqueEmails}
+                </span>
+                <Users className="w-4 h-4 text-emerald-500" />
+              </div>
+            </Card>
+
+            <Card className="p-4 flex flex-col justify-between gap-1">
+              <span className="text-xs text-muted-foreground font-medium">
+                Last 7 Days
+              </span>
+              <div className="flex items-center justify-between">
+                <span className="text-2xl font-bold">
+                  {analyticsStats.last7DaysSignups}
+                </span>
+                <CalendarDays className="w-4 h-4 text-blue-500" />
+              </div>
+            </Card>
+
+            <Card className="p-4 flex flex-col justify-between gap-1">
+              <span className="text-xs text-muted-foreground font-medium">
+                Today&apos;s Signups
+              </span>
+              <div className="flex items-center justify-between">
+                <span className="text-2xl font-bold">
+                  {analyticsStats.todaySignups}
+                </span>
+                <Sparkles className="w-4 h-4 text-amber-500" />
+              </div>
+            </Card>
+          </div>
+
+          {/* 30-Day Signups Bar Chart (matching Dashboard ChartAreaInteractive) */}
+          <Card className="@container/card">
+            <CardHeader>
+              <CardTitle>Free Training Signups</CardTitle>
+              <CardDescription>
+                Daily email access requests for the last 30 days
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
+              <ChartContainer
+                config={signupsChartConfig}
+                className="aspect-auto h-[260px] w-full"
+              >
+                <BarChart data={chartData} margin={{ left: 12, right: 12 }}>
+                  <CartesianGrid vertical={false} />
+                  <XAxis
+                    dataKey="date"
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={8}
+                    interval="preserveStartEnd"
+                    tickFormatter={(value) => {
+                      const date = new Date(value);
+                      return date.toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      });
+                    }}
+                  />
+                  <ChartTooltip
+                    content={
+                      <ChartTooltipContent
+                        className="w-[150px]"
+                        labelFormatter={(value) =>
+                          new Date(value).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })
+                        }
+                      />
+                    }
+                  />
+                  <Bar dataKey="signups" fill="var(--color-signups)" radius={4} />
+                </BarChart>
+              </ChartContainer>
+            </CardContent>
+          </Card>
+
+          {/* Email & Name Leads Table */}
+          <Card className="p-4 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold">
+                  Submitted Names &amp; Emails
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Every user who requested Free Training access via email
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="relative w-full sm:w-72">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    placeholder="Search name or email..."
+                    className="pl-9 h-9"
+                    value={leadSearch}
+                    onChange={(e) => setLeadSearch(e.target.value)}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExportCsv}
+                  className="gap-1.5 h-9 cursor-pointer shrink-0"
+                >
+                  <Download className="w-4 h-4" />
+                  Export CSV
+                </Button>
+              </div>
+            </div>
+
+            <div className="rounded-md border border-border overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-12">#</TableHead>
+                    <TableHead>First Name</TableHead>
+                    <TableHead>Last Name</TableHead>
+                    <TableHead>Email Address</TableHead>
+                    <TableHead>Requested At</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredLeads.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={5}
+                        className="text-center py-8 text-sm text-muted-foreground"
+                      >
+                        No email signups found yet.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    filteredLeads.map((lead, idx) => (
+                      <TableRow key={lead.id}>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {idx + 1}
+                        </TableCell>
+                        <TableCell className="font-medium">
+                          {lead.firstName || "—"}
+                        </TableCell>
+                        <TableCell className="font-medium">
+                          {lead.lastName || "—"}
+                        </TableCell>
+                        <TableCell>{lead.email}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                          {new Date(lead.createdAt).toLocaleString()}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       {/* Add / Edit Video Modal */}
       <Dialog

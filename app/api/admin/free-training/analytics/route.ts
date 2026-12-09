@@ -18,6 +18,8 @@ export async function GET() {
         email: true,
         firstName: true,
         lastName: true,
+        isBlocked: true,
+        requiresReverify: true,
         createdAt: true,
       },
     });

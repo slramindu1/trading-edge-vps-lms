@@ -65,6 +65,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import {
+  Ban,
   BarChart3,
   CalendarDays,
   Clock,
@@ -80,7 +81,9 @@ import {
   Pencil,
   Play,
   Plus,
+  RotateCcw,
   Search,
+  ShieldCheck,
   Sparkles,
   Trash2,
   Users,
@@ -92,6 +95,8 @@ interface FreeTrainingLead {
   email: string;
   firstName: string | null;
   lastName: string | null;
+  isBlocked: boolean;
+  requiresReverify: boolean;
   createdAt: string;
 }
 
@@ -661,6 +666,53 @@ export default function AdminFreeTrainingPage() {
     URL.revokeObjectURL(url);
   };
 
+  const handleLeadAction = async (
+    lead: FreeTrainingLead,
+    action: "block" | "unblock" | "reverify"
+  ) => {
+    try {
+      const res = await fetch("/api/admin/free-training/leads", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: lead.id, action }),
+      });
+      if (!res.ok) {
+        toast.error("Failed to update user");
+        return;
+      }
+      setLeads((prev) =>
+        prev.map((item) => {
+          if (item.email.toLowerCase() !== lead.email.toLowerCase()) return item;
+          if (action === "block") return { ...item, isBlocked: true };
+          if (action === "unblock") return { ...item, isBlocked: false };
+          return { ...item, requiresReverify: true };
+        })
+      );
+      if (action === "block") toast.success(`Blocked ${lead.email}`);
+      else if (action === "unblock") toast.success(`Unblocked ${lead.email}`);
+      else toast.success(`${lead.email} must re-verify before entering`);
+    } catch {
+      toast.error("Network error");
+    }
+  };
+
+  const handleDeleteLead = async (lead: FreeTrainingLead) => {
+    try {
+      const res = await fetch(
+        `/api/admin/free-training/leads?id=${encodeURIComponent(lead.id)}`,
+        { method: "DELETE" }
+      );
+      if (!res.ok) {
+        toast.error("Failed to delete user");
+        return;
+      }
+      toast.success(`Deleted ${lead.email}`);
+      await loadData();
+    } catch {
+      toast.error("Network error");
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6 py-4 md:py-6">
       {/* Page Header (matching Dashboard / Students / Topics) */}
@@ -984,14 +1036,16 @@ export default function AdminFreeTrainingPage() {
                     <TableHead>First Name</TableHead>
                     <TableHead>Last Name</TableHead>
                     <TableHead>Email Address</TableHead>
+                    <TableHead>Status</TableHead>
                     <TableHead>Requested At</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredLeads.length === 0 ? (
                     <TableRow>
                       <TableCell
-                        colSpan={5}
+                        colSpan={7}
                         className="text-center py-8 text-sm text-muted-foreground"
                       >
                         No email signups found yet.
@@ -1010,8 +1064,69 @@ export default function AdminFreeTrainingPage() {
                           {lead.lastName || "—"}
                         </TableCell>
                         <TableCell>{lead.email}</TableCell>
+                        <TableCell>
+                          {lead.isBlocked ? (
+                            <Badge variant="destructive">Blocked</Badge>
+                          ) : lead.requiresReverify ? (
+                            <Badge variant="secondary">Re-verify</Badge>
+                          ) : (
+                            <Badge variant="default">Active</Badge>
+                          )}
+                        </TableCell>
                         <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                           {new Date(lead.createdAt).toLocaleString()}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleLeadAction(lead, "reverify")}
+                              title="Force user to re-verify email"
+                              className="h-7 px-2 text-xs gap-1 cursor-pointer"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              Re-verify
+                            </Button>
+                            <Button
+                              type="button"
+                              variant={lead.isBlocked ? "outline" : "secondary"}
+                              size="sm"
+                              onClick={() =>
+                                handleLeadAction(
+                                  lead,
+                                  lead.isBlocked ? "unblock" : "block"
+                                )
+                              }
+                              title={
+                                lead.isBlocked ? "Unblock user" : "Block user"
+                              }
+                              className="h-7 px-2 text-xs gap-1 cursor-pointer"
+                            >
+                              {lead.isBlocked ? (
+                                <>
+                                  <ShieldCheck className="w-3 h-3 text-emerald-500" />
+                                  Unblock
+                                </>
+                              ) : (
+                                <>
+                                  <Ban className="w-3 h-3 text-amber-500" />
+                                  Block
+                                </>
+                              )}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleDeleteLead(lead)}
+                              title="Delete user"
+                              className="h-7 w-7 text-destructive hover:text-destructive cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))

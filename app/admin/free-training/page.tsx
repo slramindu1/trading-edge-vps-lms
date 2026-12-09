@@ -15,29 +15,47 @@ import {
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
-  verticalListSortingStrategy,
+  rectSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import {
   Clock,
   Eye,
   EyeOff,
+  Film,
+  Globe,
   GripVertical,
   Loader2,
+  MoreVertical,
   Pencil,
+  Play,
   Plus,
+  Search,
   Sparkles,
   Trash2,
   Video,
-  X,
 } from "lucide-react";
 
 interface FreeTrainingVideo {
@@ -52,20 +70,22 @@ interface FreeTrainingVideo {
   isIntro: boolean;
 }
 
-function SortableVideoRow({
+function SortableVideoCard({
   video,
   index,
-  isEditing,
+  dragDisabled,
   onEdit,
   onDelete,
   onTogglePublish,
+  onSetIntro,
 }: {
   video: FreeTrainingVideo;
   index: number;
-  isEditing: boolean;
+  dragDisabled: boolean;
   onEdit: (v: FreeTrainingVideo) => void;
   onDelete: (v: FreeTrainingVideo) => void;
   onTogglePublish: (v: FreeTrainingVideo) => void;
+  onSetIntro: (v: FreeTrainingVideo) => void;
 }) {
   const {
     attributes,
@@ -74,109 +94,157 @@ function SortableVideoRow({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: video.id });
+  } = useSortable({ id: video.id, disabled: dragDisabled });
 
   const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
-    zIndex: isDragging ? 20 : undefined,
+    zIndex: isDragging ? 30 : undefined,
   };
 
   return (
-    <div
+    <Card
       ref={setNodeRef}
       style={style}
-      className={`flex items-center justify-between gap-3 p-4 rounded-xl border transition-all ${
-        isDragging
-          ? "border-primary bg-primary/10 shadow-xl opacity-90"
-          : isEditing
-          ? "border-primary bg-primary/5"
-          : "border-border bg-card hover:border-primary/40"
+      className={`group relative py-0 gap-0 overflow-hidden transition-all ${
+        isDragging ? "ring-2 ring-primary shadow-2xl opacity-90" : "hover:border-primary/40"
       }`}
     >
-      <div className="flex items-center gap-3 min-w-0 flex-1">
-        <button
-          type="button"
-          {...attributes}
-          {...listeners}
-          className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-grab active:cursor-grabbing shrink-0"
-          title="Drag to reorder"
-        >
-          <GripVertical className="w-4 h-4" />
-        </button>
-
-        <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/20 text-primary flex items-center justify-center text-xs font-bold shrink-0">
+      {/* Top-left Drag Handle & Order Badge */}
+      <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">
+        {!dragDisabled && (
+          <button
+            type="button"
+            {...attributes}
+            {...listeners}
+            className="h-7 w-7 rounded-md bg-background/85 backdrop-blur-sm border border-border flex items-center justify-center text-muted-foreground hover:text-foreground cursor-grab active:cursor-grabbing"
+            title="Drag to reorder"
+          >
+            <GripVertical className="w-4 h-4" />
+          </button>
+        )}
+        <span className="px-2 py-0.5 rounded-md bg-background/85 backdrop-blur-sm border border-border text-xs font-bold">
           #{index + 1}
-        </div>
+        </span>
+      </div>
 
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-semibold text-sm truncate">
-              {video.title}
-            </span>
-            {video.isIntro && (
-              <Badge className="bg-blue-600 text-white text-[10px] px-2 py-0">
-                Intro Video
-              </Badge>
-            )}
-            <Badge
-              variant={video.isPublished ? "default" : "secondary"}
-              className="text-[10px] px-2 py-0"
+      {/* Top-right Dropdown Actions (matching AdminCourseCard) */}
+      <div className="absolute top-2.5 right-2.5 z-10">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="secondary"
+              size="icon"
+              className="h-8 w-8 bg-background/85 backdrop-blur-sm hover:bg-muted cursor-pointer"
             >
-              {video.isPublished ? "Published" : "Hidden"}
-            </Badge>
-          </div>
-          <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
-            <span className="truncate max-w-[260px]">
-              Source: {video.videoUrl}
-            </span>
-            {video.duration && (
-              <span className="inline-flex items-center gap-1">
-                <Clock className="w-3 h-3" />
-                {video.duration}
-              </span>
+              <MoreVertical className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem
+              onClick={() => onEdit(video)}
+              className="cursor-pointer"
+            >
+              <Pencil className="size-4 mr-2" />
+              Edit Video
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => onTogglePublish(video)}
+              className="cursor-pointer"
+            >
+              {video.isPublished ? (
+                <>
+                  <EyeOff className="size-4 mr-2" />
+                  Hide from Gallery
+                </>
+              ) : (
+                <>
+                  <Eye className="size-4 mr-2" />
+                  Publish to Gallery
+                </>
+              )}
+            </DropdownMenuItem>
+            {!video.isIntro && (
+              <DropdownMenuItem
+                onClick={() => onSetIntro(video)}
+                className="cursor-pointer"
+              >
+                <Sparkles className="size-4 mr-2" />
+                Set as Intro Video
+              </DropdownMenuItem>
             )}
-          </div>
-        </div>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => onDelete(video)}
+              className="text-destructive focus:text-destructive cursor-pointer"
+            >
+              <Trash2 className="size-4 mr-2" />
+              Delete Video
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
-      <div className="flex items-center gap-1 shrink-0">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8 cursor-pointer"
-          title={video.isPublished ? "Hide video" : "Publish video"}
-          onClick={() => onTogglePublish(video)}
-        >
-          {video.isPublished ? (
-            <Eye className="w-4 h-4 text-emerald-500" />
-          ) : (
-            <EyeOff className="w-4 h-4 text-muted-foreground" />
-          )}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8 cursor-pointer"
-          title="Edit video"
-          onClick={() => onEdit(video)}
-        >
-          <Pencil className="w-4 h-4" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8 text-destructive hover:text-destructive cursor-pointer"
-          title="Delete video"
-          onClick={() => onDelete(video)}
-        >
-          <Trash2 className="w-4 h-4" />
-        </Button>
+      {/* 16:9 Thumbnail / Preview Area */}
+      <div className="relative aspect-video w-full bg-gradient-to-br from-slate-900 via-slate-950 to-blue-950/60 flex items-center justify-center overflow-hidden border-b border-border">
+        {video.thumbnailUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={video.thumbnailUrl}
+            alt={video.title}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div className="w-11 h-11 rounded-full bg-primary/20 border border-primary/40 flex items-center justify-center text-primary">
+            <Play className="w-5 h-5 fill-current ml-0.5" />
+          </div>
+        )}
+
+        {video.duration && (
+          <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded bg-black/75 text-white text-[11px] font-medium flex items-center gap-1">
+            <Clock className="w-3 h-3" />
+            {video.duration}
+          </span>
+        )}
       </div>
-    </div>
+
+      {/* Card Content */}
+      <CardContent className="p-4 space-y-3">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {video.isIntro && (
+            <Badge className="bg-blue-600 text-white text-[10px]">
+              Intro Video
+            </Badge>
+          )}
+          <Badge
+            variant={video.isPublished ? "default" : "secondary"}
+            className="text-[10px]"
+          >
+            {video.isPublished ? "Published" : "Hidden"}
+          </Badge>
+        </div>
+
+        <div className="space-y-1">
+          <h3 className="font-semibold text-base line-clamp-1">
+            {video.title}
+          </h3>
+          <p className="text-xs text-muted-foreground line-clamp-2 min-h-[32px]">
+            {video.description || `Source: ${video.videoUrl}`}
+          </p>
+        </div>
+
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => onEdit(video)}
+          className="w-full cursor-pointer"
+        >
+          <Pencil className="w-3.5 h-3.5 mr-1.5" />
+          Edit Video
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -188,7 +256,12 @@ export default function AdminFreeTrainingPage() {
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
 
-  // Form state
+  // Filter / search state
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState<"all" | "published" | "hidden">("all");
+
+  // Modal state
+  const [modalOpen, setModalOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [title, setTitle] = React.useState("");
   const [description, setDescription] = React.useState("");
@@ -231,7 +304,7 @@ export default function AdminFreeTrainingPage() {
         setVideos(videosData.videos || []);
       }
     } catch {
-      toast.error("Failed to load Free Training settings");
+      toast.error("Failed to load Free Training data");
     } finally {
       setLoading(false);
     }
@@ -268,6 +341,11 @@ export default function AdminFreeTrainingPage() {
     }
   };
 
+  const handleOpenAdd = () => {
+    resetForm();
+    setModalOpen(true);
+  };
+
   const handleEdit = (v: FreeTrainingVideo) => {
     setEditingId(v.id);
     setTitle(v.title);
@@ -277,7 +355,7 @@ export default function AdminFreeTrainingPage() {
     setDuration(v.duration || "");
     setIsPublished(v.isPublished);
     setIsIntro(v.isIntro);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setModalOpen(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -312,7 +390,8 @@ export default function AdminFreeTrainingPage() {
         return;
       }
 
-      toast.success(isEdit ? "Video updated!" : "Video added to gallery!");
+      toast.success(isEdit ? "Video updated!" : "Video added!");
+      setModalOpen(false);
       resetForm();
       await loadData();
     } catch {
@@ -344,6 +423,26 @@ export default function AdminFreeTrainingPage() {
     }
   };
 
+  const handleSetIntro = async (v: FreeTrainingVideo) => {
+    try {
+      const res = await fetch("/api/admin/free-training/videos", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: v.id, isIntro: true }),
+      });
+      if (!res.ok) {
+        toast.error("Failed to set intro video");
+        return;
+      }
+      setVideos((prev) =>
+        prev.map((item) => ({ ...item, isIntro: item.id === v.id }))
+      );
+      toast.success(`"${v.title}" set as Intro Video`);
+    } catch {
+      toast.error("Network error");
+    }
+  };
+
   const handleDelete = async (v: FreeTrainingVideo) => {
     try {
       const res = await fetch(
@@ -355,7 +454,6 @@ export default function AdminFreeTrainingPage() {
         return;
       }
       toast.success(`Deleted "${v.title}"`);
-      if (editingId === v.id) resetForm();
       setVideos((prev) => prev.filter((item) => item.id !== v.id));
     } catch {
       toast.error("Network error");
@@ -391,29 +489,39 @@ export default function AdminFreeTrainingPage() {
     }
   };
 
-  return (
-    <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-6">
-      {/* Header + Navbar Toggle */}
-      <Card className="border-primary/30">
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2 text-xl">
-              <Video className="w-5 h-5 text-primary" />
-              Free Training Manager
-            </CardTitle>
-            <CardDescription>
-              Toggle Free Training in the landing page Navbar and manage your
-              Free Training video gallery.
-            </CardDescription>
-          </div>
+  const publishedCount = videos.filter((v) => v.isPublished).length;
+  const introVideo = videos.find((v) => v.isIntro);
+  const isFiltered = searchQuery.trim() !== "" || statusFilter !== "all";
 
-          <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 px-4 py-2.5 shrink-0">
-            <div className="text-right">
-              <p className="text-xs font-semibold">Navbar Visibility</p>
-              <p className="text-[11px] text-muted-foreground">
-                {enabled ? "Visible on Website" : "Hidden from Website"}
-              </p>
-            </div>
+  const filteredVideos = videos.filter((v) => {
+    const matchesSearch =
+      !searchQuery.trim() ||
+      v.title.toLowerCase().includes(searchQuery.trim().toLowerCase());
+    const matchesStatus =
+      statusFilter === "all" ||
+      (statusFilter === "published" && v.isPublished) ||
+      (statusFilter === "hidden" && !v.isPublished);
+    return matchesSearch && matchesStatus;
+  });
+
+  return (
+    <div className="flex flex-col gap-6 py-4 md:py-6">
+      {/* Page Header (matching Dashboard / Students / Topics) */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Free Training</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Control landing page Navbar visibility and manage Free Training
+            video gallery order.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2.5 rounded-lg border border-border bg-card px-3.5 py-2">
+            <Globe className="w-4 h-4 text-muted-foreground" />
+            <span className="text-xs font-medium">
+              Navbar: {enabled ? "ON" : "OFF"}
+            </span>
             <Switch
               checked={enabled}
               disabled={toggling || loading}
@@ -421,191 +529,267 @@ export default function AdminFreeTrainingPage() {
               className="cursor-pointer"
             />
           </div>
-        </CardHeader>
-      </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Add / Edit Video Form */}
-        <Card className="lg:col-span-5">
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              {editingId ? (
-                <>
-                  <Pencil className="w-4 h-4 text-primary" />
-                  Edit Video
-                </>
-              ) : (
-                <>
-                  <Plus className="w-4 h-4 text-primary" />
-                  Add New Video
-                </>
-              )}
-            </CardTitle>
-            <CardDescription>
-              Paste a Bunny Stream Video ID, YouTube/Vimeo link, or direct MP4
-              URL.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="ft-title">Video Title</Label>
-                <Input
-                  id="ft-title"
-                  placeholder="e.g. Why Most Traders Lose & The Mechanical Edge"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  required
-                />
-              </div>
+          <Button onClick={handleOpenAdd} className="gap-2 cursor-pointer">
+            <Plus className="h-4 w-4" />
+            Add Video
+          </Button>
+        </div>
+      </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="ft-video-url">Bunny Video ID or Video URL</Label>
-                <Input
-                  id="ft-video-url"
-                  placeholder="e.g. a1b2c3d4-... or https://..."
-                  value={videoUrl}
-                  onChange={(e) => setVideoUrl(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="ft-duration">Duration</Label>
-                  <Input
-                    id="ft-duration"
-                    placeholder="e.g. 14:20"
-                    value={duration}
-                    onChange={(e) => setDuration(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="ft-thumb">Thumbnail URL (Optional)</Label>
-                  <Input
-                    id="ft-thumb"
-                    placeholder="https://..."
-                    value={thumbnailUrl}
-                    onChange={(e) => setThumbnailUrl(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="ft-desc">Description</Label>
-                <Textarea
-                  id="ft-desc"
-                  rows={3}
-                  placeholder="Brief summary of what students will learn..."
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                <div className="flex items-center gap-2">
-                  <Switch
-                    id="ft-intro"
-                    checked={isIntro}
-                    onCheckedChange={setIsIntro}
-                    className="cursor-pointer"
-                  />
-                  <Label htmlFor="ft-intro" className="text-xs cursor-pointer">
-                    Set as Intro Video
-                  </Label>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Switch
-                    id="ft-published"
-                    checked={isPublished}
-                    onCheckedChange={setIsPublished}
-                    className="cursor-pointer"
-                  />
-                  <Label
-                    htmlFor="ft-published"
-                    className="text-xs cursor-pointer"
-                  >
-                    Published
-                  </Label>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                {editingId && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={resetForm}
-                    className="cursor-pointer"
-                  >
-                    <X className="w-4 h-4 mr-1" />
-                    Cancel
-                  </Button>
-                )}
-                <Button type="submit" disabled={saving} className="cursor-pointer">
-                  {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                  {editingId ? "Update Video" : "Add Video"}
-                </Button>
-              </div>
-            </form>
-          </CardContent>
+      {/* Stats Row (matching SectionCards / UserStats) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="p-4 flex flex-col justify-between gap-1">
+          <span className="text-xs text-muted-foreground font-medium">
+            Total Videos
+          </span>
+          <div className="flex items-center justify-between">
+            <span className="text-2xl font-bold">{videos.length}</span>
+            <Film className="w-4 h-4 text-muted-foreground" />
+          </div>
         </Card>
 
-        {/* Right: Drag & Drop Video Gallery Order */}
-        <Card className="lg:col-span-7">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-primary" />
-                Video Gallery Sequence
-              </CardTitle>
-              <CardDescription>
-                Drag and drop videos to change the display order in the gallery.
-              </CardDescription>
-            </div>
-            <Badge variant="outline">{videos.length} Videos</Badge>
-          </CardHeader>
-          <CardContent>
-            {loading ? (
-              <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Loading videos...
-              </div>
-            ) : videos.length === 0 ? (
-              <div className="text-center py-12 text-sm text-muted-foreground border border-dashed rounded-xl">
-                No Free Training videos added yet. Use the form on the left to
-                add your first video.
-              </div>
-            ) : (
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragEnd={handleDragEnd}
-              >
-                <SortableContext
-                  items={videos.map((v) => v.id)}
-                  strategy={verticalListSortingStrategy}
-                >
-                  <div className="space-y-2.5">
-                    {videos.map((video, index) => (
-                      <SortableVideoRow
-                        key={video.id}
-                        video={video}
-                        index={index}
-                        isEditing={editingId === video.id}
-                        onEdit={handleEdit}
-                        onDelete={handleDelete}
-                        onTogglePublish={handleTogglePublish}
-                      />
-                    ))}
-                  </div>
-                </SortableContext>
-              </DndContext>
-            )}
-          </CardContent>
+        <Card className="p-4 flex flex-col justify-between gap-1">
+          <span className="text-xs text-muted-foreground font-medium">
+            Published
+          </span>
+          <div className="flex items-center justify-between">
+            <span className="text-2xl font-bold">{publishedCount}</span>
+            <Eye className="w-4 h-4 text-emerald-500" />
+          </div>
+        </Card>
+
+        <Card className="p-4 flex flex-col justify-between gap-1">
+          <span className="text-xs text-muted-foreground font-medium">
+            Intro Video
+          </span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold truncate">
+              {introVideo ? introVideo.title : "Not Set"}
+            </span>
+            <Sparkles className="w-4 h-4 text-blue-500 shrink-0" />
+          </div>
+        </Card>
+
+        <Card className="p-4 flex flex-col justify-between gap-1">
+          <span className="text-xs text-muted-foreground font-medium">
+            Navbar Menu Status
+          </span>
+          <div className="flex items-center justify-between">
+            <Badge variant={enabled ? "default" : "secondary"}>
+              {enabled ? "Visible" : "Hidden"}
+            </Badge>
+            <Video className="w-4 h-4 text-muted-foreground" />
+          </div>
         </Card>
       </div>
+
+      {/* Search & Filter Bar (matching Students page) */}
+      <Card className="p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search videos by title..."
+              className="pl-10"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
+              Status:
+            </span>
+            <div className="flex gap-1">
+              {(["all", "published", "hidden"] as const).map((status) => (
+                <Button
+                  key={status}
+                  variant={statusFilter === status ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setStatusFilter(status)}
+                  className="capitalize text-xs h-8 px-3 cursor-pointer"
+                >
+                  {status}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Video Gallery Grid with Drag & Drop */}
+      {loading ? (
+        <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
+          <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+          Loading Free Training videos...
+        </div>
+      ) : filteredVideos.length === 0 ? (
+        <Card className="p-12 text-center border-dashed">
+          <Video className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+          <h2 className="text-lg font-semibold">
+            {videos.length === 0 ? "No Videos Added Yet" : "No Matching Videos"}
+          </h2>
+          <p className="text-sm text-muted-foreground mt-1 mb-4">
+            {videos.length === 0
+              ? "Add your first Free Training video to populate the gallery."
+              : "Try clearing your search or status filter."}
+          </p>
+          {videos.length === 0 && (
+            <Button onClick={handleOpenAdd} className="cursor-pointer">
+              <Plus className="w-4 h-4 mr-1.5" />
+              Add Video
+            </Button>
+          )}
+        </Card>
+      ) : (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+        >
+          <SortableContext
+            items={filteredVideos.map((v) => v.id)}
+            strategy={rectSortingStrategy}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {filteredVideos.map((video, index) => (
+                <SortableVideoCard
+                  key={video.id}
+                  video={video}
+                  index={index}
+                  dragDisabled={isFiltered}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                  onTogglePublish={handleTogglePublish}
+                  onSetIntro={handleSetIntro}
+                />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
+      )}
+
+      {/* Add / Edit Video Modal */}
+      <Dialog
+        open={modalOpen}
+        onOpenChange={(open) => {
+          setModalOpen(open);
+          if (!open) resetForm();
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              {editingId ? "Edit Free Training Video" : "Add Free Training Video"}
+            </DialogTitle>
+            <DialogDescription>
+              Paste a Bunny Stream Video ID, YouTube/Vimeo link, or direct MP4
+              URL.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="ft-title">Video Title</Label>
+              <Input
+                id="ft-title"
+                placeholder="e.g. Why Most Traders Lose & The Mechanical Edge"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ft-video-url">Bunny Video ID or Video URL</Label>
+              <Input
+                id="ft-video-url"
+                placeholder="e.g. a1b2c3d4-... or https://..."
+                value={videoUrl}
+                onChange={(e) => setVideoUrl(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="ft-duration">Duration</Label>
+                <Input
+                  id="ft-duration"
+                  placeholder="e.g. 14:20"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ft-thumb">Thumbnail URL (Optional)</Label>
+                <Input
+                  id="ft-thumb"
+                  placeholder="https://..."
+                  value={thumbnailUrl}
+                  onChange={(e) => setThumbnailUrl(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="ft-desc">Description</Label>
+              <Textarea
+                id="ft-desc"
+                rows={3}
+                placeholder="Brief summary of what students will learn..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+              <div className="flex items-center gap-2">
+                <Switch
+                  id="ft-intro"
+                  checked={isIntro}
+                  onCheckedChange={setIsIntro}
+                  className="cursor-pointer"
+                />
+                <Label htmlFor="ft-intro" className="text-xs cursor-pointer">
+                  Set as Intro Video
+                </Label>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Switch
+                  id="ft-published"
+                  checked={isPublished}
+                  onCheckedChange={setIsPublished}
+                  className="cursor-pointer"
+                />
+                <Label
+                  htmlFor="ft-published"
+                  className="text-xs cursor-pointer"
+                >
+                  Published
+                </Label>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setModalOpen(false)}
+                className="cursor-pointer"
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving} className="cursor-pointer">
+                {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                {editingId ? "Update Video" : "Add Video"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

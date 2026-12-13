@@ -61,11 +61,9 @@ export async function POST(req: Request) {
       );
     }
 
-    if (
-      !process.env.SMTP_HOST ||
-      !process.env.SMTP_USER ||
-      !process.env.SMTP_PASS
-    ) {
+    const smtpUser = process.env.SMTP_EMAIL || process.env.SMTP_USER;
+
+    if (!process.env.SMTP_HOST || !smtpUser || !process.env.SMTP_PASS) {
       return NextResponse.json(
         { error: "SMTP credentials are not configured on the server" },
         { status: 500 }
@@ -83,7 +81,7 @@ export async function POST(req: Request) {
       port,
       secure,
       auth: {
-        user: process.env.SMTP_USER,
+        user: smtpUser,
         pass: process.env.SMTP_PASS,
       },
     });
@@ -101,7 +99,7 @@ export async function POST(req: Request) {
     });
 
     await transporter.sendMail({
-      from: `"Trading Edge" <${process.env.SMTP_USER}>`,
+      from: `"Trading Edge" <${smtpUser}>`,
       to: testEmail,
       subject: built.subject,
       html: built.html,

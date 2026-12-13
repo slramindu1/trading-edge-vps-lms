@@ -94,17 +94,15 @@ export default function AdminAnnouncementsPage() {
   );
   const [recipientSearch, setRecipientSearch] = React.useState("");
 
-  // Composer & Template state
+  // Composer & Template state (no forced hardcoded CTA button)
   const [templateId, setTemplateId] =
-    React.useState<EmailTemplateId>("dark-terminal");
+    React.useState<EmailTemplateId>("custom");
   const [subject, setSubject] = React.useState(
-    "LIVE Session Tonight: Market Outlook & Q&A, {{name}}!"
+    "Important Update from Trading Edge, {{name}}"
   );
   const [htmlContent, setHtmlContent] = React.useState(
-    `<p>Hi <strong>{{name}}</strong>,</p><p>We are going live today for our <strong>Weekly Market Outlook &amp; Live Q&amp;A Session</strong>. Bring your charts and questions!</p><ul><li><strong>Topic:</strong> Key Liquidity Zones &amp; Weekly Trade Setups</li><li><strong>Time:</strong> 8:00 PM IST</li></ul><p>Make sure to join a few minutes early so you don&apos;t miss the opening breakdown.</p>`
+    `<p>Hi <strong>{{name}}</strong>,</p><p>Write your announcement message here. Use the <strong>+ Add Button</strong> tool in the toolbar above whenever you want to insert a custom CTA button.</p>`
   );
-  const [ctaText, setCtaText] = React.useState("Join Live Session");
-  const [ctaUrl, setCtaUrl] = React.useState("https://lms.tradingedgefx.com");
 
   // Logos state (strictly from public/announcement_logos/)
   const [availableLogos, setAvailableLogos] = React.useState<
@@ -312,8 +310,6 @@ export default function AdminAnnouncementsPage() {
         templateId,
         subject: subject || "Announcement Subject",
         htmlContent: htmlContent || "<p>Your message will appear here...</p>",
-        ctaText,
-        ctaUrl,
         recipientName: sampleRecipientName,
         recipientEmail: sampleRecipientEmail,
         headerLogoUrl,
@@ -323,8 +319,6 @@ export default function AdminAnnouncementsPage() {
       templateId,
       subject,
       htmlContent,
-      ctaText,
-      ctaUrl,
       sampleRecipientName,
       sampleRecipientEmail,
       headerLogoUrl,
@@ -361,8 +355,6 @@ export default function AdminAnnouncementsPage() {
           templateId,
           subject: subject.trim(),
           htmlContent,
-          ctaText: ctaText.trim() || undefined,
-          ctaUrl: ctaUrl.trim() || undefined,
           headerLogoUrl,
           footerLogoUrl,
           sampleName: sampleRecipientName,
@@ -397,8 +389,6 @@ export default function AdminAnnouncementsPage() {
           templateId,
           subject: subject.trim(),
           htmlContent,
-          ctaText: ctaText.trim() || null,
-          ctaUrl: ctaUrl.trim() || null,
           headerLogoUrl,
           footerLogoUrl,
           targetAudience: audience,
@@ -805,38 +795,6 @@ export default function AdminAnnouncementsPage() {
                       </p>
                     )}
                   </div>
-
-                  {templateId === "custom" ? (
-                    <div className="rounded-lg border border-border bg-muted/25 px-3.5 py-2.5 text-xs text-muted-foreground">
-                      <strong>Custom</strong> layout renders the Header, Message
-                      Body, and Footer only — no CTA button is included.
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="ann-cta-text">
-                          Button Text (Optional)
-                        </Label>
-                        <Input
-                          id="ann-cta-text"
-                          placeholder="e.g. Open Student Portal"
-                          value={ctaText}
-                          onChange={(e) => setCtaText(e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="ann-cta-url">
-                          Button Link (Optional)
-                        </Label>
-                        <Input
-                          id="ann-cta-url"
-                          placeholder="https://lms.tradingedgefx.com"
-                          value={ctaUrl}
-                          onChange={(e) => setCtaUrl(e.target.value)}
-                        />
-                      </div>
-                    </div>
-                  )}
                 </CardContent>
               </Card>
             </div>

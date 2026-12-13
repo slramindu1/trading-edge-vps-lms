@@ -46,15 +46,10 @@ export async function POST(req: Request) {
       typeof body.subject === "string" ? body.subject.trim() : "";
     const htmlContent =
       typeof body.htmlContent === "string" ? body.htmlContent : "";
-    const isCustom = templateId === "custom";
     const ctaText =
-      !isCustom && typeof body.ctaText === "string"
-        ? body.ctaText.trim() || null
-        : null;
+      typeof body.ctaText === "string" ? body.ctaText.trim() || null : null;
     const ctaUrl =
-      !isCustom && typeof body.ctaUrl === "string"
-        ? body.ctaUrl.trim() || null
-        : null;
+      typeof body.ctaUrl === "string" ? body.ctaUrl.trim() || null : null;
     const headerLogoUrl =
       body.headerLogoUrl === undefined
         ? resolvePublicAssetUrl("/announcement_logos/logo_text_white.png", req)

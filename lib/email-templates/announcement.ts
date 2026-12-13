@@ -15,10 +15,10 @@ export interface AnnouncementTemplateMeta {
 export const ANNOUNCEMENT_TEMPLATES: AnnouncementTemplateMeta[] = [
   {
     id: "custom",
-    name: "Custom (Header & Footer Only — No Button)",
-    badge: "NO BUTTON",
+    name: "Custom (Clean Header & Footer)",
+    badge: "CUSTOM",
     description:
-      "Clean branded Trading Edge Header, pure customizable message Body, and Footer with zero CTA buttons.",
+      "Clean branded Trading Edge Header, customizable message Body, and Footer.",
   },
   {
     id: "dark-terminal",
@@ -71,8 +71,22 @@ function escapeHtml(text: string): string {
     .replace(/'/g, "&#39;");
 }
 
+function getAttr(attrs: string, name: string): string {
+  const re = new RegExp(`${name}=["']([^"']*)["']`, "i");
+  const match = attrs.match(re);
+  return match ? match[1] : "";
+}
+
 function htmlToPlainText(html: string): string {
   return html
+    .replace(
+      /<div\b[^>]*data-cta-button=["']true["'][^>]*>(?:<\/div>)?/gi,
+      (tag) => {
+        const label = getAttr(tag, "data-label");
+        const url = getAttr(tag, "data-url");
+        return label && url ? `\n${label}: ${url}\n` : "\n";
+      }
+    )
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(p|div|h1|h2|h3|li|tr|blockquote)>/gi, "\n")
     .replace(/<li[^>]*>/gi, "• ")
@@ -85,6 +99,72 @@ function htmlToPlainText(html: string): string {
     .replace(/&#39;/gi, "'")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+function transformButtonBlocks(
+  rawHtml: string,
+  templateId: EmailTemplateId
+): string {
+  const primaryPalette: Record<
+    EmailTemplateId,
+    { bg: string; text: string; radius: string }
+  > = {
+    custom: { bg: "#2563EB", text: "#FFFFFF", radius: "8px" },
+    "dark-terminal": { bg: "#F59E0B", text: "#0B0F14", radius: "6px" },
+    "emerald-executive": { bg: "#032911", text: "#FFFFFF", radius: "999px" },
+    "gradient-hero": { bg: "#4F46E5", text: "#FFFFFF", radius: "10px" },
+    "minimal-letter": { bg: "#0F172A", text: "#FFFFFF", radius: "6px" },
+  };
+
+  const isDarkTemplate = templateId === "dark-terminal";
+  const primaryColors = primaryPalette[templateId];
+
+  return rawHtml.replace(
+    /<div\b([^>]*data-cta-button=["']true["'][^>]*)>(?:<\/div>)?/gi,
+    (_full, attrStr: string) => {
+      const label = getAttr(attrStr, "data-label").trim();
+      const url = getAttr(attrStr, "data-url").trim();
+      const style = getAttr(attrStr, "data-style") || "primary";
+      const align = getAttr(attrStr, "data-align") === "left" ? "left" : "center";
+
+      if (!label || !url) return "";
+
+      let tdBg = primaryColors.bg;
+      let linkColor = primaryColors.text;
+      let borderCss = "";
+      const radius = primaryColors.radius;
+
+      if (style === "dark") {
+        tdBg = isDarkTemplate ? "#1E293B" : "#0F172A";
+        linkColor = "#FFFFFF";
+        borderCss = isDarkTemplate ? "border:1px solid #334155;" : "";
+      } else if (style === "outline") {
+        tdBg = isDarkTemplate ? "#131920" : "#FFFFFF";
+        linkColor = isDarkTemplate ? "#F8FAFC" : "#0F172A";
+        borderCss = isDarkTemplate
+          ? "border:2px solid #F8FAFC;"
+          : "border:2px solid #0F172A;";
+      }
+
+      return `
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin:20px 0;">
+          <tr>
+            <td align="${align}">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td bgcolor="${tdBg}" style="background-color:${tdBg};${borderCss}border-radius:${radius};">
+                    <a href="${url}" target="_blank" style="display:inline-block;padding:13px 26px;font-family:'Segoe UI',Arial,sans-serif;font-size:14px;font-weight:600;color:${linkColor};text-decoration:none;border-radius:${radius};">
+                      ${label}
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      `;
+    }
+  );
 }
 
 function applyEmailSafeInlineStyles(rawHtml: string, isDark: boolean): string {
@@ -197,14 +277,15 @@ export function buildAnnouncementEmail({
       : "dark-terminal";
 
   const hasCta =
-    activeTemplate !== "custom" &&
-    Boolean(ctaText && ctaText.trim()) &&
-    Boolean(ctaUrl && ctaUrl.trim());
+    Boolean(ctaText && ctaText.trim()) && Boolean(ctaUrl && ctaUrl.trim());
   const safeCtaText = hasCta ? escapeHtml(ctaText!.trim()) : "";
   const safeCtaUrl = hasCta ? escapeHtml(ctaUrl!.trim()) : "";
 
   const isDarkTemplate = activeTemplate === "dark-terminal";
-  const styledBody = applyEmailSafeInlineStyles(personalizedBody, isDarkTemplate);
+  const styledBody = transformButtonBlocks(
+    applyEmailSafeInlineStyles(personalizedBody, isDarkTemplate),
+    activeTemplate
+  );
 
   let html = "";
 

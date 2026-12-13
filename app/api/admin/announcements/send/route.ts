@@ -40,6 +40,8 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
+    const templateId =
+      typeof body.templateId === "string" ? body.templateId : "official-notice";
     const subject =
       typeof body.subject === "string" ? body.subject.trim() : "";
     const htmlContent =
@@ -104,6 +106,7 @@ export async function POST(req: Request) {
 
     const announcement = await prisma.announcement.create({
       data: {
+        templateId,
         subject,
         htmlContent,
         ctaText,
@@ -151,6 +154,7 @@ export async function POST(req: Request) {
       const recipient = recipients[i];
       try {
         const built = buildAnnouncementEmail({
+          templateId,
           subject,
           htmlContent,
           ctaText,
@@ -166,6 +170,7 @@ export async function POST(req: Request) {
           to: recipient.email,
           subject: built.subject,
           html: built.html,
+          text: built.text,
         });
 
         sentCount++;

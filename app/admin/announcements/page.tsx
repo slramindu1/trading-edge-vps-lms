@@ -42,7 +42,12 @@ import {
   XCircle,
 } from "lucide-react";
 import { AnnouncementEditor } from "./_components/AnnouncementEditor";
-import { buildAnnouncementEmail } from "@/lib/email-templates/announcement";
+import {
+  ANNOUNCEMENT_TEMPLATES,
+  buildAnnouncementEmail,
+  type AnnouncementTemplateMeta,
+  type EmailTemplateId,
+} from "@/lib/email-templates/announcement";
 
 type AudienceType = "ALL" | "PAID" | "FREE" | "INDIVIDUAL";
 
@@ -65,6 +70,7 @@ interface HistoryRecipient {
 
 interface AnnouncementHistoryItem {
   id: string;
+  templateId?: string;
   subject: string;
   htmlContent: string;
   ctaText: string | null;
@@ -78,48 +84,6 @@ interface AnnouncementHistoryItem {
   recipients: HistoryRecipient[];
 }
 
-const STARTER_PRESETS: {
-  id: string;
-  label: string;
-  subject: string;
-  html: string;
-  ctaText: string;
-  ctaUrl: string;
-}[] = [
-  {
-    id: "live-session",
-    label: "Live Session Alert",
-    subject: "Live Q&A & Market Outlook Tonight, {{name}}!",
-    html: `<p>Hi <strong>{{name}}</strong>,</p><p>We are going live today for our <strong>Weekly Market Outlook &amp; Live Q&amp;A Session</strong>. Bring your charts and questions!</p><ul><li><strong>Topic:</strong> Key Liquidity Zones &amp; Weekly Trade Setups</li><li><strong>Time:</strong> 8:00 PM IST</li></ul><p>Make sure to join a few minutes early so you don't miss the opening breakdown.</p>`,
-    ctaText: "Open Student Portal",
-    ctaUrl: "https://lms.tradingedgefx.com",
-  },
-  {
-    id: "new-lesson",
-    label: "New Lesson Update",
-    subject: "New Training Lesson Added for You, {{name}}",
-    html: `<p>Hi <strong>{{name}}</strong>,</p><p>A brand-new training lesson has just been published inside your Trading Edge portal.</p><p>Log in now to watch the full breakdown and update your trading notes.</p>`,
-    ctaText: "Watch New Lesson",
-    ctaUrl: "https://lms.tradingedgefx.com",
-  },
-  {
-    id: "important-notice",
-    label: "Important Notice",
-    subject: "Important Update from Trading Edge",
-    html: `<p>Hi <strong>{{name}}</strong>,</p><p>Please take a moment to review this important announcement regarding your Trading Edge access and upcoming schedule.</p><p>If you have any questions, simply reply to this email and our team will assist you.</p>`,
-    ctaText: "Visit Trading Edge",
-    ctaUrl: "https://tradingedgefx.com",
-  },
-  {
-    id: "blank",
-    label: "Blank",
-    subject: "",
-    html: `<p>Hi <strong>{{name}}</strong>,</p><p></p>`,
-    ctaText: "",
-    ctaUrl: "",
-  },
-];
-
 export default function AdminAnnouncementsPage() {
   // Recipients state
   const [allRecipients, setAllRecipients] = React.useState<RecipientItem[]>([]);
@@ -131,13 +95,23 @@ export default function AdminAnnouncementsPage() {
   );
   const [recipientSearch, setRecipientSearch] = React.useState("");
 
-  // Composer state
-  const [subject, setSubject] = React.useState(STARTER_PRESETS[0].subject);
-  const [htmlContent, setHtmlContent] = React.useState(
-    STARTER_PRESETS[0].html
+  // Composer & Template state
+  const [templateId, setTemplateId] =
+    React.useState<EmailTemplateId>("live-session");
+  const [subject, setSubject] = React.useState(
+    ANNOUNCEMENT_TEMPLATES[0].defaultSubject
   );
-  const [ctaText, setCtaText] = React.useState(STARTER_PRESETS[0].ctaText);
-  const [ctaUrl, setCtaUrl] = React.useState(STARTER_PRESETS[0].ctaUrl);
+  const [htmlContent, setHtmlContent] = React.useState(
+    ANNOUNCEMENT_TEMPLATES[0].defaultHtml
+  );
+  const [ctaText, setCtaText] = React.useState(
+    ANNOUNCEMENT_TEMPLATES[0].defaultCtaText
+  );
+  const [ctaUrl, setCtaUrl] = React.useState(
+    ANNOUNCEMENT_TEMPLATES[0].defaultCtaUrl
+  );
+  const [pendingTemplate, setPendingTemplate] =
+    React.useState<AnnouncementTemplateMeta | null>(null);
 
   // Logos state (strictly from public/announcement_logos/)
   const [availableLogos, setAvailableLogos] = React.useState<
@@ -342,6 +316,7 @@ export default function AdminAnnouncementsPage() {
   const livePreview = React.useMemo(
     () =>
       buildAnnouncementEmail({
+        templateId,
         subject: subject || "Announcement Subject",
         htmlContent: htmlContent || "<p>Your message will appear here...</p>",
         ctaText,
@@ -352,6 +327,7 @@ export default function AdminAnnouncementsPage() {
         footerLogoUrl,
       }),
     [
+      templateId,
       subject,
       htmlContent,
       ctaText,
@@ -363,13 +339,28 @@ export default function AdminAnnouncementsPage() {
     ]
   );
 
-  const handleApplyPreset = (presetId: string) => {
-    const preset = STARTER_PRESETS.find((p) => p.id === presetId);
-    if (!preset) return;
-    setSubject(preset.subject);
-    setHtmlContent(preset.html);
-    setCtaText(preset.ctaText);
-    setCtaUrl(preset.ctaUrl);
+  const applyTemplate = (tmpl: AnnouncementTemplateMeta) => {
+    setTemplateId(tmpl.id);
+    setSubject(tmpl.defaultSubject);
+    setHtmlContent(tmpl.defaultHtml);
+    setCtaText(tmpl.defaultCtaText);
+    setCtaUrl(tmpl.defaultCtaUrl);
+    setPendingTemplate(null);
+  };
+
+  const handleSelectTemplate = (tmpl: AnnouncementTemplateMeta) => {
+    if (tmpl.id === templateId) return;
+    const currentMeta = ANNOUNCEMENT_TEMPLATES.find((t) => t.id === templateId);
+    const isModified =
+      currentMeta &&
+      (subject !== currentMeta.defaultSubject ||
+        htmlContent !== currentMeta.defaultHtml);
+
+    if (isModified && (subject.trim() || htmlContent.trim())) {
+      setPendingTemplate(tmpl);
+    } else {
+      applyTemplate(tmpl);
+    }
   };
 
   const handleSendTest = async (e: React.FormEvent) => {
@@ -391,6 +382,7 @@ export default function AdminAnnouncementsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           testEmail: testEmail.trim(),
+          templateId,
           subject: subject.trim(),
           htmlContent,
           ctaText: ctaText.trim() || undefined,
@@ -426,6 +418,7 @@ export default function AdminAnnouncementsPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          templateId,
           subject: subject.trim(),
           htmlContent,
           ctaText: ctaText.trim() || null,
@@ -628,38 +621,58 @@ export default function AdminAnnouncementsPage() {
                 </CardContent>
               </Card>
 
-              {/* 2. Email Composer & Styling Toolbar */}
+              {/* 2. Email Composer & Visual Template Selector */}
               <Card>
                 <CardHeader className="pb-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <CardTitle className="text-base flex items-center gap-2">
-                        <Sparkles className="w-4 h-4 text-primary" />
-                        Compose Email
-                      </CardTitle>
-                      <CardDescription>
-                        Format your announcement or pick a starter preset.
-                      </CardDescription>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {STARTER_PRESETS.map((preset) => (
-                        <Button
-                          key={preset.id}
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleApplyPreset(preset.id)}
-                          className="h-7 px-2.5 text-xs cursor-pointer"
-                        >
-                          {preset.label}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-primary" />
+                    Select Email Design &amp; Compose
+                  </CardTitle>
+                  <CardDescription>
+                    Choose a Trading Edge email template below, customize your
+                    text, and preview live.
+                  </CardDescription>
                 </CardHeader>
 
                 <CardContent className="space-y-4">
+                  {/* Visual Email Template Selector */}
+                  <div className="space-y-2">
+                    <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Select Email Design
+                    </Label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {ANNOUNCEMENT_TEMPLATES.map((tmpl) => {
+                        const isSelected = tmpl.id === templateId;
+                        return (
+                          <button
+                            key={tmpl.id}
+                            type="button"
+                            onClick={() => handleSelectTemplate(tmpl)}
+                            className={`text-left rounded-xl border p-3 transition-all cursor-pointer ${
+                              isSelected
+                                ? "border-primary bg-primary/10 ring-2 ring-primary/20"
+                                : "border-border bg-card hover:border-primary/40 hover:bg-muted/30"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                              <span className="text-sm font-semibold">
+                                {tmpl.name}
+                              </span>
+                              <Badge
+                                variant={isSelected ? "default" : "outline"}
+                                className="text-[10px] shrink-0"
+                              >
+                                {tmpl.badge}
+                              </Badge>
+                            </div>
+                            <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                              {tmpl.description}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                   {/* Compact Header & Footer Logo Controls */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-border bg-muted/20 p-3">
                     <div className="space-y-1.5">
@@ -983,6 +996,13 @@ export default function AdminAnnouncementsPage() {
                           <Badge variant="outline">
                             Target: {item.targetAudience}
                           </Badge>
+                          {item.templateId && (
+                            <Badge variant="secondary" className="text-[10px]">
+                              {ANNOUNCEMENT_TEMPLATES.find(
+                                (t) => t.id === item.templateId
+                              )?.name || item.templateId}
+                            </Badge>
+                          )}
                         </div>
                         <p className="text-xs text-muted-foreground">
                           Sent {new Date(item.createdAt).toLocaleString()} •{" "}
@@ -1064,6 +1084,45 @@ export default function AdminAnnouncementsPage() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Template Switch Warning Dialog */}
+      <Dialog
+        open={Boolean(pendingTemplate)}
+        onOpenChange={(open) => {
+          if (!open) setPendingTemplate(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Switch Email Design?</DialogTitle>
+            <DialogDescription>
+              You have edited the current subject or message. Switching to{" "}
+              <strong className="text-foreground">
+                {pendingTemplate?.name}
+              </strong>{" "}
+              will replace your current draft with that template&apos;s starter
+              content.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPendingTemplate(null)}
+              className="cursor-pointer"
+            >
+              Keep Current Draft
+            </Button>
+            <Button
+              type="button"
+              onClick={() => pendingTemplate && applyTemplate(pendingTemplate)}
+              className="cursor-pointer"
+            >
+              Use {pendingTemplate?.name}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Bulk Send Confirmation Dialog */}
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>

@@ -302,6 +302,7 @@ model FreeTrainingAccess {
 
 model Announcement {
   id              String                  @id @default(cuid())
+  templateId      String                  @default("official-notice")
   subject         String
   htmlContent     String
   ctaText         String?

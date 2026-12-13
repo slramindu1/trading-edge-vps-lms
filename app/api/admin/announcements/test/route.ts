@@ -29,6 +29,8 @@ export async function POST(req: Request) {
     const body = await req.json();
     const testEmail =
       typeof body.testEmail === "string" ? body.testEmail.trim() : "";
+    const templateId =
+      typeof body.templateId === "string" ? body.templateId : "official-notice";
     const subject =
       typeof body.subject === "string" ? body.subject.trim() : "";
     const htmlContent =
@@ -87,6 +89,7 @@ export async function POST(req: Request) {
     });
 
     const built = buildAnnouncementEmail({
+      templateId,
       subject: `[TEST] ${subject}`,
       htmlContent,
       ctaText,
@@ -102,6 +105,7 @@ export async function POST(req: Request) {
       to: testEmail,
       subject: built.subject,
       html: built.html,
+      text: built.text,
     });
 
     return NextResponse.json({

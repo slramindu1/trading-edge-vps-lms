@@ -9,6 +9,7 @@ import {
   IconUsers,
   IconBrush,
   IconDiscount2,
+  IconSpeakerphone,
   IconVideo,
   type Icon as TablerIcon,
 } from "@tabler/icons-react";
@@ -60,8 +61,8 @@ const navMainItems = [
   },
   {
     title: "Announcements",
-    url: "#",
-    icon: IconUsers as TablerIcon,
+    url: "/admin/announcements",
+    icon: IconSpeakerphone as TablerIcon,
   },
   {
     title: "NewsLetter",

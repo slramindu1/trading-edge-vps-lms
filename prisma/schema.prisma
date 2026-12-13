@@ -300,4 +300,36 @@ model FreeTrainingAccess {
   @@map("free_training_access")
 }
 
+model Announcement {
+  id              String                  @id @default(cuid())
+  subject         String
+  htmlContent     String
+  ctaText         String?
+  ctaUrl          String?
+  targetAudience  String                  // "ALL" | "PAID" | "FREE" | "INDIVIDUAL"
+  totalRecipients Int                     @default(0)
+  sentCount       Int                     @default(0)
+  failedCount     Int                     @default(0)
+  status          String                  @default("SENT") // "SENT" | "PARTIAL" | "FAILED"
+  createdAt       DateTime                @default(now())
+  recipients      AnnouncementRecipient[]
+
+  @@map("announcements")
+}
+
+model AnnouncementRecipient {
+  id             String       @id @default(cuid())
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  email          String
+  name           String?
+  studentType    String       // "PAID" | "FREE"
+  status         String       // "SENT" | "FAILED"
+  error          String?
+  sentAt         DateTime?
+
+  @@index([announcementId])
+  @@map("announcement_recipients")
+}
+
 

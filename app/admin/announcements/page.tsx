@@ -1,0 +1,899 @@
+"use client";
+
+import * as React from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { toast } from "sonner";
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  History,
+  Loader2,
+  Mail,
+  Search,
+  Send,
+  Sparkles,
+  UserCheck,
+  Users,
+  XCircle,
+} from "lucide-react";
+import { AnnouncementEditor } from "./_components/AnnouncementEditor";
+import { buildAnnouncementEmail } from "@/lib/email-templates/announcement";
+
+type AudienceType = "ALL" | "PAID" | "FREE" | "INDIVIDUAL";
+
+interface RecipientItem {
+  id: string;
+  name: string;
+  email: string;
+  studentType: "PAID" | "FREE";
+}
+
+interface HistoryRecipient {
+  id: string;
+  email: string;
+  name: string | null;
+  studentType: string;
+  status: string;
+  error: string | null;
+  sentAt: string | null;
+}
+
+interface AnnouncementHistoryItem {
+  id: string;
+  subject: string;
+  htmlContent: string;
+  ctaText: string | null;
+  ctaUrl: string | null;
+  targetAudience: string;
+  totalRecipients: number;
+  sentCount: number;
+  failedCount: number;
+  status: string;
+  createdAt: string;
+  recipients: HistoryRecipient[];
+}
+
+const STARTER_PRESETS: {
+  id: string;
+  label: string;
+  subject: string;
+  html: string;
+  ctaText: string;
+  ctaUrl: string;
+}[] = [
+  {
+    id: "live-session",
+    label: "Live Session Alert",
+    subject: "Live Q&A & Market Outlook Tonight, {{name}}!",
+    html: `<p>Hi <strong>{{name}}</strong>,</p><p>We are going live today for our <strong>Weekly Market Outlook &amp; Live Q&amp;A Session</strong>. Bring your charts and questions!</p><ul><li><strong>Topic:</strong> Key Liquidity Zones &amp; Weekly Trade Setups</li><li><strong>Time:</strong> 8:00 PM IST</li></ul><p>Make sure to join a few minutes early so you don't miss the opening breakdown.</p>`,
+    ctaText: "Open Student Portal",
+    ctaUrl: "https://lms.tradingedgefx.com",
+  },
+  {
+    id: "new-lesson",
+    label: "New Lesson Update",
+    subject: "New Training Lesson Added for You, {{name}}",
+    html: `<p>Hi <strong>{{name}}</strong>,</p><p>A brand-new training lesson has just been published inside your Trading Edge portal.</p><p>Log in now to watch the full breakdown and update your trading notes.</p>`,
+    ctaText: "Watch New Lesson",
+    ctaUrl: "https://lms.tradingedgefx.com",
+  },
+  {
+    id: "important-notice",
+    label: "Important Notice",
+    subject: "Important Update from Trading Edge",
+    html: `<p>Hi <strong>{{name}}</strong>,</p><p>Please take a moment to review this important announcement regarding your Trading Edge access and upcoming schedule.</p><p>If you have any questions, simply reply to this email and our team will assist you.</p>`,
+    ctaText: "Visit Trading Edge",
+    ctaUrl: "https://tradingedgefx.com",
+  },
+  {
+    id: "blank",
+    label: "Blank",
+    subject: "",
+    html: `<p>Hi <strong>{{name}}</strong>,</p><p></p>`,
+    ctaText: "",
+    ctaUrl: "",
+  },
+];
+
+export default function AdminAnnouncementsPage() {
+  // Recipients state
+  const [allRecipients, setAllRecipients] = React.useState<RecipientItem[]>([]);
+  const [counts, setCounts] = React.useState({ total: 0, paid: 0, free: 0 });
+  const [loadingRecipients, setLoadingRecipients] = React.useState(true);
+  const [audience, setAudience] = React.useState<AudienceType>("ALL");
+  const [selectedEmails, setSelectedEmails] = React.useState<Set<string>>(
+    new Set()
+  );
+  const [recipientSearch, setRecipientSearch] = React.useState("");
+
+  // Composer state
+  const [subject, setSubject] = React.useState(STARTER_PRESETS[0].subject);
+  const [htmlContent, setHtmlContent] = React.useState(
+    STARTER_PRESETS[0].html
+  );
+  const [ctaText, setCtaText] = React.useState(STARTER_PRESETS[0].ctaText);
+  const [ctaUrl, setCtaUrl] = React.useState(STARTER_PRESETS[0].ctaUrl);
+
+  // Test & Send state
+  const [testEmail, setTestEmail] = React.useState("");
+  const [sendingTest, setSendingTest] = React.useState(false);
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
+  const [sendingBulk, setSendingBulk] = React.useState(false);
+
+  // History state
+  const [history, setHistory] = React.useState<AnnouncementHistoryItem[]>([]);
+  const [loadingHistory, setLoadingHistory] = React.useState(false);
+  const [expandedId, setExpandedId] = React.useState<string | null>(null);
+
+  const loadRecipients = React.useCallback(async () => {
+    setLoadingRecipients(true);
+    try {
+      const res = await fetch("/api/admin/announcements/recipients", {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Failed to load recipients");
+        return;
+      }
+      const list: RecipientItem[] = data.recipients || [];
+      setAllRecipients(list);
+      setCounts(data.counts || { total: list.length, paid: 0, free: 0 });
+      // Default ALL selected
+      setSelectedEmails(new Set(list.map((r) => r.email)));
+    } catch {
+      toast.error("Failed to connect to server");
+    } finally {
+      setLoadingRecipients(false);
+    }
+  }, []);
+
+  const loadHistory = React.useCallback(async () => {
+    setLoadingHistory(true);
+    try {
+      const res = await fetch("/api/admin/announcements/history", {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setHistory(data.announcements || []);
+      }
+    } catch {
+      // Ignore silent history fetch issues
+    } finally {
+      setLoadingHistory(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    loadRecipients();
+    loadHistory();
+  }, [loadRecipients, loadHistory]);
+
+  const handleAudienceChange = (nextAudience: AudienceType) => {
+    setAudience(nextAudience);
+    if (nextAudience === "ALL") {
+      setSelectedEmails(new Set(allRecipients.map((r) => r.email)));
+    } else if (nextAudience === "PAID") {
+      setSelectedEmails(
+        new Set(
+          allRecipients
+            .filter((r) => r.studentType === "PAID")
+            .map((r) => r.email)
+        )
+      );
+    } else if (nextAudience === "FREE") {
+      setSelectedEmails(
+        new Set(
+          allRecipients
+            .filter((r) => r.studentType === "FREE")
+            .map((r) => r.email)
+        )
+      );
+    } else {
+      setSelectedEmails(new Set());
+    }
+  };
+
+  const toggleRecipient = (email: string) => {
+    setSelectedEmails((prev) => {
+      const next = new Set(prev);
+      if (next.has(email)) next.delete(email);
+      else next.add(email);
+      return next;
+    });
+  };
+
+  const filteredRecipients = React.useMemo(() => {
+    const q = recipientSearch.trim().toLowerCase();
+    return allRecipients.filter((r) => {
+      if (!q) return true;
+      return (
+        r.email.toLowerCase().includes(q) ||
+        (r.name || "").toLowerCase().includes(q)
+      );
+    });
+  }, [allRecipients, recipientSearch]);
+
+  const allFilteredSelected =
+    filteredRecipients.length > 0 &&
+    filteredRecipients.every((r) => selectedEmails.has(r.email));
+
+  const handleToggleFilteredAll = () => {
+    setSelectedEmails((prev) => {
+      const next = new Set(prev);
+      if (allFilteredSelected) {
+        for (const r of filteredRecipients) next.delete(r.email);
+      } else {
+        for (const r of filteredRecipients) next.add(r.email);
+      }
+      return next;
+    });
+  };
+
+  const selectedRecipientsList = React.useMemo(
+    () => allRecipients.filter((r) => selectedEmails.has(r.email)),
+    [allRecipients, selectedEmails]
+  );
+
+  const sampleRecipientName =
+    selectedRecipientsList[0]?.name || "Alex";
+
+  const livePreview = React.useMemo(
+    () =>
+      buildAnnouncementEmail({
+        subject: subject || "Announcement Subject",
+        htmlContent: htmlContent || "<p>Your message will appear here...</p>",
+        ctaText,
+        ctaUrl,
+        recipientName: sampleRecipientName,
+      }),
+    [subject, htmlContent, ctaText, ctaUrl, sampleRecipientName]
+  );
+
+  const handleApplyPreset = (presetId: string) => {
+    const preset = STARTER_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    setSubject(preset.subject);
+    setHtmlContent(preset.html);
+    setCtaText(preset.ctaText);
+    setCtaUrl(preset.ctaUrl);
+  };
+
+  const handleSendTest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (sendingTest) return;
+    if (!testEmail.trim()) {
+      toast.error("Please enter a test email address");
+      return;
+    }
+    if (!subject.trim() || !htmlContent.trim()) {
+      toast.error("Subject and message body are required");
+      return;
+    }
+
+    setSendingTest(true);
+    try {
+      const res = await fetch("/api/admin/announcements/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          testEmail: testEmail.trim(),
+          subject: subject.trim(),
+          htmlContent,
+          ctaText: ctaText.trim() || undefined,
+          ctaUrl: ctaUrl.trim() || undefined,
+          sampleName: sampleRecipientName,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Failed to send test email");
+        return;
+      }
+      toast.success(data.message || "Test email sent!");
+    } catch {
+      toast.error("Failed to send test email");
+    } finally {
+      setSendingTest(false);
+    }
+  };
+
+  const handleSendBulk = async () => {
+    if (sendingBulk) return;
+    if (selectedRecipientsList.length === 0) {
+      toast.error("Please select at least one recipient");
+      return;
+    }
+
+    setSendingBulk(true);
+    try {
+      const res = await fetch("/api/admin/announcements/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subject: subject.trim(),
+          htmlContent,
+          ctaText: ctaText.trim() || null,
+          ctaUrl: ctaUrl.trim() || null,
+          targetAudience: audience,
+          recipients: selectedRecipientsList.map((r) => ({
+            email: r.email,
+            name: r.name,
+            studentType: r.studentType,
+          })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Failed to send announcement");
+        return;
+      }
+
+      toast.success(
+        `Sent to ${data.sentCount} of ${data.totalRecipients} students${
+          data.failedCount > 0 ? ` (${data.failedCount} failed)` : ""
+        }`
+      );
+      setConfirmOpen(false);
+      await loadHistory();
+    } catch {
+      toast.error("Error sending announcement");
+    } finally {
+      setSendingBulk(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Announcements</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Send branded email announcements to Paid, Free, or selected
+            individual students via Hostinger SMTP.
+          </p>
+        </div>
+      </div>
+
+      <Tabs defaultValue="compose" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="compose" className="gap-2 cursor-pointer">
+            <Mail className="w-4 h-4" />
+            Compose Announcement
+          </TabsTrigger>
+          <TabsTrigger value="history" className="gap-2 cursor-pointer">
+            <History className="w-4 h-4" />
+            Sent History ({history.length})
+          </TabsTrigger>
+        </TabsList>
+
+        {/* COMPOSE TAB */}
+        <TabsContent value="compose" className="space-y-6">
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            {/* LEFT COLUMN: Audience + Composer */}
+            <div className="xl:col-span-7 space-y-6">
+              {/* 1. Audience Selector & Interactive Deselect List */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <Users className="w-4 h-4 text-primary" />
+                        Select Recipients
+                      </CardTitle>
+                      <CardDescription>
+                        Choose an audience group, then untick anyone you want to
+                        exclude.
+                      </CardDescription>
+                    </div>
+                    <Badge variant="default" className="text-xs font-semibold">
+                      Selected: {selectedRecipientsList.length} of{" "}
+                      {counts.total} students
+                    </Badge>
+                  </div>
+                </CardHeader>
+
+                <CardContent className="space-y-4">
+                  {/* Quick Filter Buttons */}
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={audience === "ALL" ? "default" : "outline"}
+                      onClick={() => handleAudienceChange("ALL")}
+                      className="cursor-pointer"
+                    >
+                      All Students ({counts.total})
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={audience === "PAID" ? "default" : "outline"}
+                      onClick={() => handleAudienceChange("PAID")}
+                      className="cursor-pointer"
+                    >
+                      Paid Students Only ({counts.paid})
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={audience === "FREE" ? "default" : "outline"}
+                      onClick={() => handleAudienceChange("FREE")}
+                      className="cursor-pointer"
+                    >
+                      Free Students Only ({counts.free})
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={audience === "INDIVIDUAL" ? "default" : "outline"}
+                      onClick={() => handleAudienceChange("INDIVIDUAL")}
+                      className="cursor-pointer"
+                    >
+                      Individual / Custom
+                    </Button>
+                  </div>
+
+                  {/* Search + Select All / Deselect All */}
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <div className="relative flex-1">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input
+                        placeholder="Search student by name or email..."
+                        className="pl-9 h-9"
+                        value={recipientSearch}
+                        onChange={(e) => setRecipientSearch(e.target.value)}
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleToggleFilteredAll}
+                      className="h-9 cursor-pointer shrink-0"
+                    >
+                      {allFilteredSelected
+                        ? "Deselect Filtered"
+                        : "Select Filtered"}
+                    </Button>
+                  </div>
+
+                  {/* Scrollable Recipient List */}
+                  <div className="border border-border rounded-lg max-h-60 overflow-y-auto divide-y divide-border">
+                    {loadingRecipients ? (
+                      <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Loading students...
+                      </div>
+                    ) : filteredRecipients.length === 0 ? (
+                      <div className="text-center py-8 text-sm text-muted-foreground">
+                        No matching students found.
+                      </div>
+                    ) : (
+                      filteredRecipients.map((r) => {
+                        const checked = selectedEmails.has(r.email);
+                        return (
+                          <label
+                            key={r.email}
+                            className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-muted/40 cursor-pointer transition-colors"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <Checkbox
+                                checked={checked}
+                                onCheckedChange={() => toggleRecipient(r.email)}
+                                className="cursor-pointer"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium truncate">
+                                  {r.name || "Unnamed Student"}
+                                </p>
+                                <p className="text-xs text-muted-foreground truncate">
+                                  {r.email}
+                                </p>
+                              </div>
+                            </div>
+                            <Badge
+                              variant={
+                                r.studentType === "PAID"
+                                  ? "default"
+                                  : "secondary"
+                              }
+                              className="text-[10px] shrink-0"
+                            >
+                              {r.studentType}
+                            </Badge>
+                          </label>
+                        );
+                      })
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* 2. Email Composer & Styling Toolbar */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-primary" />
+                        Compose Email
+                      </CardTitle>
+                      <CardDescription>
+                        Format your announcement or pick a starter preset.
+                      </CardDescription>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {STARTER_PRESETS.map((preset) => (
+                        <Button
+                          key={preset.id}
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleApplyPreset(preset.id)}
+                          className="h-7 px-2.5 text-xs cursor-pointer"
+                        >
+                          {preset.label}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                </CardHeader>
+
+                <CardContent className="space-y-4">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="ann-subject">Email Subject</Label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSubject((prev) =>
+                            prev ? `${prev} {{name}}` : "{{name}}"
+                          )
+                        }
+                        className="text-xs text-primary hover:underline cursor-pointer"
+                      >
+                        + Insert {"{{name}}"}
+                      </button>
+                    </div>
+                    <Input
+                      id="ann-subject"
+                      placeholder="Enter email subject..."
+                      value={subject}
+                      onChange={(e) => setSubject(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label>Message Body</Label>
+                    <AnnouncementEditor
+                      value={htmlContent}
+                      onChange={setHtmlContent}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ann-cta-text">
+                        CTA Button Text (Optional)
+                      </Label>
+                      <Input
+                        id="ann-cta-text"
+                        placeholder="e.g. Open Student Portal"
+                        value={ctaText}
+                        onChange={(e) => setCtaText(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ann-cta-url">
+                        CTA Button URL (Optional)
+                      </Label>
+                      <Input
+                        id="ann-cta-url"
+                        placeholder="https://lms.tradingedgefx.com"
+                        value={ctaUrl}
+                        onChange={(e) => setCtaUrl(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* RIGHT COLUMN: Live Preview + Test Send + Bulk Send */}
+            <div className="xl:col-span-5 space-y-6">
+              {/* Live Email Preview */}
+              <Card className="overflow-hidden">
+                <CardHeader className="pb-3 border-b border-border">
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Eye className="w-4 h-4 text-primary" />
+                      Live Email Preview
+                    </CardTitle>
+                    <Badge variant="outline" className="text-[11px]">
+                      Previewing as: {sampleRecipientName}
+                    </Badge>
+                  </div>
+                  <CardDescription className="truncate">
+                    Subject: {livePreview.subject}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="p-0 bg-slate-100">
+                  <iframe
+                    title="Announcement Email Preview"
+                    srcDoc={livePreview.html}
+                    className="w-full h-[520px] border-0 bg-slate-100"
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Send Test Email */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-semibold">
+                    Send Test Email
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    Verify how this looks in your Gmail/Outlook inbox before
+                    sending to students.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={handleSendTest} className="flex gap-2">
+                    <Input
+                      type="email"
+                      placeholder="your-email@gmail.com"
+                      value={testEmail}
+                      onChange={(e) => setTestEmail(e.target.value)}
+                      className="h-9"
+                    />
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      disabled={sendingTest}
+                      className="h-9 cursor-pointer shrink-0"
+                    >
+                      {sendingTest && (
+                        <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+                      )}
+                      Send Test
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+
+              {/* Send Bulk Announcement Action */}
+              <Card className="border-primary/40 bg-primary/5">
+                <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-semibold flex items-center gap-1.5">
+                      <UserCheck className="w-4 h-4 text-primary" />
+                      Ready to Send?
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {selectedRecipientsList.length} selected{" "}
+                      {selectedRecipientsList.length === 1
+                        ? "recipient"
+                        : "recipients"}{" "}
+                      will receive this email individually.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    disabled={
+                      selectedRecipientsList.length === 0 ||
+                      !subject.trim() ||
+                      !htmlContent.trim()
+                    }
+                    onClick={() => setConfirmOpen(true)}
+                    className="gap-2 cursor-pointer shrink-0"
+                  >
+                    <Send className="w-4 h-4" />
+                    Send Announcement
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* SENT HISTORY TAB */}
+        <TabsContent value="history" className="space-y-4">
+          {loadingHistory ? (
+            <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
+              <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+              Loading announcement history...
+            </div>
+          ) : history.length === 0 ? (
+            <Card className="p-12 text-center border-dashed">
+              <History className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+              <h2 className="text-lg font-semibold">
+                No Announcements Sent Yet
+              </h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                Your sent email announcements and delivery logs will appear
+                here.
+              </p>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {history.map((item) => {
+                const isExpanded = expandedId === item.id;
+                return (
+                  <Card key={item.id} className="overflow-hidden">
+                    <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="font-semibold text-base truncate">
+                            {item.subject}
+                          </h3>
+                          <Badge
+                            variant={
+                              item.status === "SENT"
+                                ? "default"
+                                : item.status === "PARTIAL"
+                                ? "secondary"
+                                : "destructive"
+                            }
+                          >
+                            {item.status}
+                          </Badge>
+                          <Badge variant="outline">
+                            Target: {item.targetAudience}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Sent {new Date(item.createdAt).toLocaleString()} •{" "}
+                          {item.sentCount} delivered, {item.failedCount} failed
+                          (of {item.totalRecipients})
+                        </p>
+                      </div>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setExpandedId(isExpanded ? null : item.id)
+                        }
+                        className="gap-1.5 cursor-pointer shrink-0"
+                      >
+                        {isExpanded ? (
+                          <>
+                            Hide Recipients
+                            <ChevronUp className="w-4 h-4" />
+                          </>
+                        ) : (
+                          <>
+                            View Recipients ({item.recipients.length})
+                            <ChevronDown className="w-4 h-4" />
+                          </>
+                        )}
+                      </Button>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="border-t border-border bg-muted/20 p-4 max-h-72 overflow-y-auto">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                          {item.recipients.map((rec) => (
+                            <div
+                              key={rec.id}
+                              className="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-border bg-card text-xs"
+                            >
+                              <div className="min-w-0">
+                                <p className="font-medium truncate">
+                                  {rec.name || rec.email}
+                                </p>
+                                <p className="text-muted-foreground truncate">
+                                  {rec.email}
+                                </p>
+                                {rec.error && (
+                                  <p className="text-destructive truncate mt-0.5">
+                                    {rec.error}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <Badge
+                                  variant={
+                                    rec.studentType === "PAID"
+                                      ? "default"
+                                      : "secondary"
+                                  }
+                                  className="text-[10px]"
+                                >
+                                  {rec.studentType}
+                                </Badge>
+                                {rec.status === "SENT" ? (
+                                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                                ) : (
+                                  <XCircle className="w-4 h-4 text-destructive" />
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+
+      {/* Bulk Send Confirmation Dialog */}
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Confirm Bulk Announcement</DialogTitle>
+            <DialogDescription>
+              You are about to send{" "}
+              <strong className="text-foreground">
+                &ldquo;{subject}&rdquo;
+              </strong>{" "}
+              individually to{" "}
+              <strong className="text-foreground">
+                {selectedRecipientsList.length}
+              </strong>{" "}
+              {selectedRecipientsList.length === 1 ? "student" : "students"}.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+            Emails are sent one-by-one via pooled Hostinger SMTP with safe
+            throttling so recipients never see each other&apos;s addresses.
+          </div>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={sendingBulk}
+              onClick={() => setConfirmOpen(false)}
+              className="cursor-pointer"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={sendingBulk}
+              onClick={handleSendBulk}
+              className="gap-2 cursor-pointer"
+            >
+              {sendingBulk ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Sending ({selectedRecipientsList.length})...
+                </>
+              ) : (
+                <>
+                  <Send className="w-4 h-4" />
+                  Confirm &amp; Send Now
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

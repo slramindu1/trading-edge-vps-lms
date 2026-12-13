@@ -127,7 +127,7 @@ export function buildAnnouncementEmail({
 
   const resolvedHeaderLogo =
     headerLogoUrl === undefined
-      ? "/announcement_logos/logo-white.png"
+      ? "/announcement_logos/logo_text_white.png"
       : headerLogoUrl?.trim() || "";
   const resolvedFooterLogo = footerLogoUrl?.trim() || "";
 

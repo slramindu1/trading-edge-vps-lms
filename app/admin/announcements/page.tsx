@@ -144,7 +144,7 @@ export default function AdminAnnouncementsPage() {
     { name: string; url: string }[]
   >([]);
   const [headerLogoUrl, setHeaderLogoUrl] = React.useState<string>(
-    "/announcement_logos/logo-white.png"
+    "/announcement_logos/logo_text_white.png"
   );
   const [footerLogoUrl, setFooterLogoUrl] = React.useState<string>("");
   const [uploadingTarget, setUploadingTarget] = React.useState<

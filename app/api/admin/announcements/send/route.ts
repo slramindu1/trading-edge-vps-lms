@@ -50,7 +50,7 @@ export async function POST(req: Request) {
       typeof body.ctaUrl === "string" ? body.ctaUrl.trim() || null : null;
     const headerLogoUrl =
       body.headerLogoUrl === undefined
-        ? resolvePublicAssetUrl("/announcement_logos/logo-white.png", req)
+        ? resolvePublicAssetUrl("/announcement_logos/logo_text_white.png", req)
         : resolvePublicAssetUrl(body.headerLogoUrl, req);
     const footerLogoUrl = resolvePublicAssetUrl(body.footerLogoUrl, req);
     const targetAudience =

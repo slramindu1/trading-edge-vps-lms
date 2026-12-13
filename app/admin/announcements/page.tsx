@@ -45,7 +45,6 @@ import { AnnouncementEditor } from "./_components/AnnouncementEditor";
 import {
   ANNOUNCEMENT_TEMPLATES,
   buildAnnouncementEmail,
-  type AnnouncementTemplateMeta,
   type EmailTemplateId,
 } from "@/lib/email-templates/announcement";
 
@@ -97,21 +96,15 @@ export default function AdminAnnouncementsPage() {
 
   // Composer & Template state
   const [templateId, setTemplateId] =
-    React.useState<EmailTemplateId>("live-session");
+    React.useState<EmailTemplateId>("dark-terminal");
   const [subject, setSubject] = React.useState(
-    ANNOUNCEMENT_TEMPLATES[0].defaultSubject
+    "LIVE Session Tonight: Market Outlook & Q&A, {{name}}!"
   );
   const [htmlContent, setHtmlContent] = React.useState(
-    ANNOUNCEMENT_TEMPLATES[0].defaultHtml
+    `<p>Hi <strong>{{name}}</strong>,</p><p>We are going live today for our <strong>Weekly Market Outlook &amp; Live Q&amp;A Session</strong>. Bring your charts and questions!</p><ul><li><strong>Topic:</strong> Key Liquidity Zones &amp; Weekly Trade Setups</li><li><strong>Time:</strong> 8:00 PM IST</li></ul><p>Make sure to join a few minutes early so you don&apos;t miss the opening breakdown.</p>`
   );
-  const [ctaText, setCtaText] = React.useState(
-    ANNOUNCEMENT_TEMPLATES[0].defaultCtaText
-  );
-  const [ctaUrl, setCtaUrl] = React.useState(
-    ANNOUNCEMENT_TEMPLATES[0].defaultCtaUrl
-  );
-  const [pendingTemplate, setPendingTemplate] =
-    React.useState<AnnouncementTemplateMeta | null>(null);
+  const [ctaText, setCtaText] = React.useState("Join Live Session");
+  const [ctaUrl, setCtaUrl] = React.useState("https://lms.tradingedgefx.com");
 
   // Logos state (strictly from public/announcement_logos/)
   const [availableLogos, setAvailableLogos] = React.useState<
@@ -339,29 +332,12 @@ export default function AdminAnnouncementsPage() {
     ]
   );
 
-  const applyTemplate = (tmpl: AnnouncementTemplateMeta) => {
-    setTemplateId(tmpl.id);
-    setSubject(tmpl.defaultSubject);
-    setHtmlContent(tmpl.defaultHtml);
-    setCtaText(tmpl.defaultCtaText);
-    setCtaUrl(tmpl.defaultCtaUrl);
-    setPendingTemplate(null);
-  };
-
-  const handleSelectTemplate = (tmpl: AnnouncementTemplateMeta) => {
-    if (tmpl.id === templateId) return;
-    const currentMeta = ANNOUNCEMENT_TEMPLATES.find((t) => t.id === templateId);
-    const isModified =
-      currentMeta &&
-      (subject !== currentMeta.defaultSubject ||
-        htmlContent !== currentMeta.defaultHtml);
-
-    if (isModified && (subject.trim() || htmlContent.trim())) {
-      setPendingTemplate(tmpl);
-    } else {
-      applyTemplate(tmpl);
-    }
-  };
+  const selectedTemplateMeta = React.useMemo(
+    () =>
+      ANNOUNCEMENT_TEMPLATES.find((t) => t.id === templateId) ||
+      ANNOUNCEMENT_TEMPLATES[0],
+    [templateId]
+  );
 
   const handleSendTest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -635,43 +611,46 @@ export default function AdminAnnouncementsPage() {
                 </CardHeader>
 
                 <CardContent className="space-y-4">
-                  {/* Visual Email Template Selector */}
-                  <div className="space-y-2">
-                    <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Select Email Design
-                    </Label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {ANNOUNCEMENT_TEMPLATES.map((tmpl) => {
-                        const isSelected = tmpl.id === templateId;
-                        return (
-                          <button
-                            key={tmpl.id}
-                            type="button"
-                            onClick={() => handleSelectTemplate(tmpl)}
-                            className={`text-left rounded-xl border p-3 transition-all cursor-pointer ${
-                              isSelected
-                                ? "border-primary bg-primary/10 ring-2 ring-primary/20"
-                                : "border-border bg-card hover:border-primary/40 hover:bg-muted/30"
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-2 mb-1">
-                              <span className="text-sm font-semibold">
-                                {tmpl.name}
-                              </span>
-                              <Badge
-                                variant={isSelected ? "default" : "outline"}
-                                className="text-[10px] shrink-0"
-                              >
-                                {tmpl.badge}
-                              </Badge>
-                            </div>
-                            <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                              {tmpl.description}
-                            </p>
-                          </button>
-                        );
-                      })}
+                  {/* Email Design Template <select> Dropdown */}
+                  <div className="space-y-1.5 rounded-lg border border-primary/25 bg-primary/5 p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Label
+                        htmlFor="ann-template-select"
+                        className="text-xs font-semibold uppercase tracking-wider text-primary"
+                      >
+                        Email Design Template
+                      </Label>
+                      <Badge variant="outline" className="text-[10px]">
+                        {selectedTemplateMeta.badge}
+                      </Badge>
                     </div>
+                    <Select
+                      value={templateId}
+                      onValueChange={(val) =>
+                        setTemplateId(val as EmailTemplateId)
+                      }
+                    >
+                      <SelectTrigger
+                        id="ann-template-select"
+                        className="w-full h-10 bg-background cursor-pointer font-medium"
+                      >
+                        <SelectValue placeholder="Select Email Design" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ANNOUNCEMENT_TEMPLATES.map((tmpl) => (
+                          <SelectItem
+                            key={tmpl.id}
+                            value={tmpl.id}
+                            className="cursor-pointer"
+                          >
+                            {tmpl.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground pt-0.5">
+                      {selectedTemplateMeta.description}
+                    </p>
                   </div>
                   {/* Compact Header & Footer Logo Controls */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-border bg-muted/20 p-3">
@@ -1084,45 +1063,6 @@ export default function AdminAnnouncementsPage() {
           )}
         </TabsContent>
       </Tabs>
-
-      {/* Template Switch Warning Dialog */}
-      <Dialog
-        open={Boolean(pendingTemplate)}
-        onOpenChange={(open) => {
-          if (!open) setPendingTemplate(null);
-        }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Switch Email Design?</DialogTitle>
-            <DialogDescription>
-              You have edited the current subject or message. Switching to{" "}
-              <strong className="text-foreground">
-                {pendingTemplate?.name}
-              </strong>{" "}
-              will replace your current draft with that template&apos;s starter
-              content.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setPendingTemplate(null)}
-              className="cursor-pointer"
-            >
-              Keep Current Draft
-            </Button>
-            <Button
-              type="button"
-              onClick={() => pendingTemplate && applyTemplate(pendingTemplate)}
-              className="cursor-pointer"
-            >
-              Use {pendingTemplate?.name}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {/* Bulk Send Confirmation Dialog */}
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>

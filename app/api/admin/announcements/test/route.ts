@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     const testEmail =
       typeof body.testEmail === "string" ? body.testEmail.trim() : "";
     const templateId =
-      typeof body.templateId === "string" ? body.templateId : "official-notice";
+      typeof body.templateId === "string" ? body.templateId : "dark-terminal";
     const subject =
       typeof body.subject === "string" ? body.subject.trim() : "";
     const htmlContent =

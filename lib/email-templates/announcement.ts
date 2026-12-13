@@ -1,64 +1,44 @@
 export type EmailTemplateId =
-  | "live-session"
-  | "market-outlook"
-  | "new-lesson"
-  | "official-notice";
+  | "dark-terminal"
+  | "emerald-executive"
+  | "gradient-hero"
+  | "minimal-letter";
 
 export interface AnnouncementTemplateMeta {
   id: EmailTemplateId;
   name: string;
   badge: string;
   description: string;
-  defaultSubject: string;
-  defaultHtml: string;
-  defaultCtaText: string;
-  defaultCtaUrl: string;
 }
 
 export const ANNOUNCEMENT_TEMPLATES: AnnouncementTemplateMeta[] = [
   {
-    id: "live-session",
-    name: "Live Session Alert",
-    badge: "LIVE SESSION",
+    id: "dark-terminal",
+    name: "Dark Terminal (VIP Gold & Obsidian)",
+    badge: "VIP DARK",
     description:
-      "High-contrast LIVE badge, Topic & Time highlight box, and primary Join button.",
-    defaultSubject: "LIVE Session Tonight: Market Outlook & Q&A, {{name}}!",
-    defaultHtml: `<p>Hi <strong>{{name}}</strong>,</p><p>We are going live today for our <strong>Weekly Market Outlook &amp; Live Q&amp;A Session</strong>. Bring your charts and questions!</p><ul><li><strong>Topic:</strong> Key Liquidity Zones &amp; Weekly Trade Setups</li><li><strong>Time:</strong> 8:00 PM IST</li><li><strong>Host:</strong> Trading Edge Mentorship Team</li></ul><p>Please join a few minutes early so you don&apos;t miss the opening breakdown.</p>`,
-    defaultCtaText: "Join Live Session",
-    defaultCtaUrl: "https://lms.tradingedgefx.com",
+      "Obsidian header with gold bar & LIVE BRIEFING pill, dark slate body, and terminal footer.",
   },
   {
-    id: "market-outlook",
-    name: "Market Outlook & Breakdown",
-    badge: "MARKET OUTLOOK",
+    id: "emerald-executive",
+    name: "Emerald Executive (Clean Institutional)",
+    badge: "INSTITUTIONAL",
     description:
-      "Structured market brief with a clean key-points card and LMS Dashboard CTA.",
-    defaultSubject: "Weekly Market Outlook & Key Pairs, {{name}}",
-    defaultHtml: `<p>Hi <strong>{{name}}</strong>,</p><p>Here is our structured market breakdown for the upcoming trading sessions across major FX pairs and Gold:</p><ul><li><strong>EUR/USD:</strong> Watching higher-timeframe liquidity sweep before London open</li><li><strong>XAU/USD:</strong> Waiting for clean displacement &amp; structural confirmation</li><li><strong>Risk Reminder:</strong> Stick strictly to 1% max risk per setup</li></ul><p>Review the full chart markups inside your student dashboard before placing any trades.</p>`,
-    defaultCtaText: "Open LMS Dashboard",
-    defaultCtaUrl: "https://lms.tradingedgefx.com",
+      "Deep forest green header with lime accent stripe, crisp white card, and pill CTA.",
   },
   {
-    id: "new-lesson",
-    name: "New Lesson / Module Released",
-    badge: "NEW LESSON",
+    id: "gradient-hero",
+    name: "Modern Gradient Hero (Split Banner)",
+    badge: "GRADIENT HERO",
     description:
-      "Clean educational announcement card with lesson summary and Start Learning CTA.",
-    defaultSubject: "New Lesson Released Inside Your Portal, {{name}}",
-    defaultHtml: `<p>Hi <strong>{{name}}</strong>,</p><p>A brand-new training lesson has just been published inside your <strong>Trading Edge LMS</strong> account.</p><p>In this module, we break down real chart execution, entry confirmations, and trade management step-by-step so you can apply it immediately.</p><p>Log in now to watch the full lesson and update your trading journal.</p>`,
-    defaultCtaText: "Start Learning",
-    defaultCtaUrl: "https://lms.tradingedgefx.com",
+      "Bold indigo-emerald gradient hero banner with overlapping elevated white card and dark footer.",
   },
   {
-    id: "official-notice",
-    name: "Official Notice (Minimal)",
-    badge: "OFFICIAL NOTICE",
+    id: "minimal-letter",
+    name: "Minimalist Editorial Letter",
+    badge: "EDITORIAL",
     description:
-      "Clean, simple branded announcement letter without extra promotional blocks.",
-    defaultSubject: "Important Update from Trading Edge, {{name}}",
-    defaultHtml: `<p>Hi <strong>{{name}}</strong>,</p><p>We are writing to share an important update regarding your Trading Edge account and upcoming schedule.</p><p>If you have any questions or need assistance, simply reply to this email and our support team will be happy to help.</p><p>Best regards,<br /><strong>Trading Edge Team</strong></p>`,
-    defaultCtaText: "",
-    defaultCtaUrl: "",
+      "Clean white Substack/Stripe memo layout with 1px rules, outlined CTA, and signature footer.",
   },
 ];
 
@@ -99,40 +79,48 @@ function htmlToPlainText(html: string): string {
     .trim();
 }
 
-function applyEmailSafeInlineStyles(rawHtml: string): string {
-  let html = rawHtml;
+function applyEmailSafeInlineStyles(rawHtml: string, isDark: boolean): string {
+  const headingColor = isDark ? "#F8FAFC" : "#0F172A";
+  const textColor = isDark ? "#CBD5E1" : "#334155";
+  const boldColor = isDark ? "#FFFFFF" : "#0F172A";
+  const linkColor = isDark ? "#F59E0B" : "#2563EB";
+  const markBg = isDark ? "#451A03" : "#DBEAFE";
+  const markColor = isDark ? "#FCD34D" : "#1E40AF";
+  const quoteBg = isDark ? "#0F172A" : "#F8FAFC";
+  const quoteBorder = isDark ? "#F59E0B" : "#2563EB";
 
+  let html = rawHtml;
   html = html.replace(
     /<h1(\s[^>]*)?>/gi,
-    '<h1 style="margin:0 0 16px 0;font-size:22px;line-height:1.3;font-weight:700;color:#0f172a;">'
+    `<h1 style="margin:0 0 16px 0;font-size:22px;line-height:1.3;font-weight:700;color:${headingColor};">`
   );
   html = html.replace(
     /<h2(\s[^>]*)?>/gi,
-    '<h2 style="margin:20px 0 12px 0;font-size:19px;line-height:1.35;font-weight:700;color:#0f172a;">'
+    `<h2 style="margin:20px 0 12px 0;font-size:19px;line-height:1.35;font-weight:700;color:${headingColor};">`
   );
   html = html.replace(
     /<h3(\s[^>]*)?>/gi,
-    '<h3 style="margin:18px 0 10px 0;font-size:17px;line-height:1.4;font-weight:700;color:#0f172a;">'
+    `<h3 style="margin:18px 0 10px 0;font-size:17px;line-height:1.4;font-weight:700;color:${headingColor};">`
   );
   html = html.replace(
     /<p(\s[^>]*)?>/gi,
-    '<p style="margin:0 0 14px 0;font-size:15px;line-height:1.65;color:#334155;">'
+    `<p style="margin:0 0 14px 0;font-size:15px;line-height:1.65;color:${textColor};">`
   );
   html = html.replace(
     /<ul(\s[^>]*)?>/gi,
-    '<ul style="margin:0 0 16px 0;padding-left:22px;color:#334155;">'
+    `<ul style="margin:0 0 16px 0;padding-left:22px;color:${textColor};">`
   );
   html = html.replace(
     /<ol(\s[^>]*)?>/gi,
-    '<ol style="margin:0 0 16px 0;padding-left:22px;color:#334155;">'
+    `<ol style="margin:0 0 16px 0;padding-left:22px;color:${textColor};">`
   );
   html = html.replace(
     /<li(\s[^>]*)?>/gi,
-    '<li style="margin:0 0 6px 0;font-size:15px;line-height:1.6;color:#334155;">'
+    `<li style="margin:0 0 6px 0;font-size:15px;line-height:1.6;color:${textColor};">`
   );
   html = html.replace(
     /<strong(\s[^>]*)?>/gi,
-    '<strong style="font-weight:700;color:#0f172a;">'
+    `<strong style="font-weight:700;color:${boldColor};">`
   );
   html = html.replace(
     /<em(\s[^>]*)?>/gi,
@@ -140,15 +128,15 @@ function applyEmailSafeInlineStyles(rawHtml: string): string {
   );
   html = html.replace(
     /<mark(\s[^>]*)?>/gi,
-    '<mark style="background-color:#dbeafe;color:#1e40af;padding:1px 5px;border-radius:4px;">'
+    `<mark style="background-color:${markBg};color:${markColor};padding:1px 5px;border-radius:4px;">`
   );
   html = html.replace(
     /<a\s+([^>]*href=["'][^"']+["'][^>]*)>/gi,
-    '<a $1 style="color:#2563eb;text-decoration:underline;font-weight:600;">'
+    `<a $1 style="color:${linkColor};text-decoration:underline;font-weight:600;">`
   );
   html = html.replace(
     /<blockquote(\s[^>]*)?>/gi,
-    '<blockquote style="margin:0 0 16px 0;padding:12px 16px;border-left:4px solid #2563eb;background-color:#f8fafc;color:#334155;font-size:15px;line-height:1.6;">'
+    `<blockquote style="margin:0 0 16px 0;padding:12px 16px;border-left:4px solid ${quoteBorder};background-color:${quoteBg};color:${textColor};font-size:15px;line-height:1.6;">`
   );
 
   return html;
@@ -184,7 +172,6 @@ export function buildAnnouncementEmail({
   const personalizedBody = htmlContent
     .replace(/\{\{\s*name\s*\}\}/gi, escapeHtml(safeName))
     .replace(/\{\{\s*email\s*\}\}/gi, escapeHtml(safeEmail));
-  const styledBody = applyEmailSafeInlineStyles(personalizedBody);
 
   const hasCta =
     Boolean(ctaText && ctaText.trim()) && Boolean(ctaUrl && ctaUrl.trim());
@@ -197,133 +184,88 @@ export function buildAnnouncementEmail({
       : headerLogoUrl?.trim() || "";
   const resolvedFooterLogo = footerLogoUrl?.trim() || "";
 
-  const headerLogoHtml = resolvedHeaderLogo
-    ? `<img src="${escapeHtml(resolvedHeaderLogo)}" alt="Trading Edge" width="160" style="display:inline-block;height:auto;max-width:160px;max-height:48px;object-fit:contain;border:0;outline:none;text-decoration:none;margin-bottom:10px;" />`
-    : "";
-
-  const footerLogoHtml = resolvedFooterLogo
-    ? `<div style="margin-bottom:10px;"><img src="${escapeHtml(resolvedFooterLogo)}" alt="Trading Edge" width="120" style="display:inline-block;height:auto;max-width:120px;max-height:36px;object-fit:contain;border:0;outline:none;text-decoration:none;" /></div>`
-    : "";
-
   const activeTemplate: EmailTemplateId =
-    templateId === "live-session" ||
-    templateId === "market-outlook" ||
-    templateId === "new-lesson" ||
-    templateId === "official-notice"
+    templateId === "dark-terminal" ||
+    templateId === "emerald-executive" ||
+    templateId === "gradient-hero" ||
+    templateId === "minimal-letter"
       ? templateId
-      : "official-notice";
+      : "dark-terminal";
 
-  // Template-specific header badge & body accent
-  let headerBadgeHtml = `<div style="font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#93c5fd;">Official Announcement</div>`;
-  let bodyContentHtml = `<div style="font-size:15px;line-height:1.65;color:#334155;">${styledBody}</div>`;
-  let headerBgStyle =
-    "background-color:#0b1120;background:linear-gradient(135deg,#090d16 0%,#172554 100%);";
+  const isDarkTemplate = activeTemplate === "dark-terminal";
+  const styledBody = applyEmailSafeInlineStyles(personalizedBody, isDarkTemplate);
 
-  if (activeTemplate === "live-session") {
-    headerBgStyle =
-      "background-color:#090d16;background:linear-gradient(135deg,#090d16 0%,#1e3a8a 100%);";
-    headerBadgeHtml = `<span style="display:inline-block;background-color:#dc2626;color:#ffffff;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;padding:4px 12px;border-radius:999px;">&#9679; LIVE SESSION</span>`;
-    bodyContentHtml = `
-      <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid #2563eb;border-radius:8px;margin-bottom:20px;">
-        <tr>
-          <td style="padding:14px 18px;">
-            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#1d4ed8;margin-bottom:4px;">Live Mentorship Broadcast</div>
-            <div style="font-size:14px;color:#1e293b;font-weight:600;">Make sure to join on time — replay &amp; Q&amp;A notes will follow in your LMS portal.</div>
-          </td>
-        </tr>
-      </table>
-      <div style="font-size:15px;line-height:1.65;color:#334155;">${styledBody}</div>
-    `;
-  } else if (activeTemplate === "market-outlook") {
-    headerBadgeHtml = `<span style="display:inline-block;background-color:#1d4ed8;color:#dbeafe;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;padding:4px 12px;border-radius:999px;">MARKET OUTLOOK</span>`;
-    bodyContentHtml = `
-      <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
-        <tr>
-          <td style="padding:20px 22px;font-size:15px;line-height:1.65;color:#334155;">
-            ${styledBody}
-          </td>
-        </tr>
-      </table>
-    `;
-  } else if (activeTemplate === "new-lesson") {
-    headerBadgeHtml = `<span style="display:inline-block;background-color:#2563eb;color:#ffffff;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;padding:4px 12px;border-radius:999px;">NEW MODULE RELEASED</span>`;
-    bodyContentHtml = `
-      <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="border-top:3px solid #2563eb;background-color:#f8fafc;border-left:1px solid #e2e8f0;border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;border-radius:8px;">
-        <tr>
-          <td style="padding:20px 22px;font-size:15px;line-height:1.65;color:#334155;">
-            ${styledBody}
-          </td>
-        </tr>
-      </table>
-    `;
-  }
+  let html = "";
 
-  const ctaSection = hasCta
-    ? `
-      <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin:26px 0 6px 0;">
-        <tr>
-          <td align="center">
-            <a href="${safeCtaUrl}" target="_blank" style="display:inline-block;background-color:#2563eb;color:#ffffff;font-family:'Segoe UI',Arial,sans-serif;font-size:15px;font-weight:600;text-decoration:none;padding:13px 30px;border-radius:8px;">
-              ${safeCtaText}
-            </a>
-          </td>
-        </tr>
-      </table>
-    `
-    : "";
+  if (activeTemplate === "dark-terminal") {
+    const headerLogoHtml = resolvedHeaderLogo
+      ? `<img src="${escapeHtml(resolvedHeaderLogo)}" alt="Trading Edge" width="145" style="display:block;height:auto;max-width:145px;max-height:42px;object-fit:contain;border:0;" />`
+      : `<span style="font-size:16px;font-weight:800;letter-spacing:2px;color:#FFFFFF;">TRADING EDGE</span>`;
+    const footerLogoHtml = resolvedFooterLogo
+      ? `<div style="margin-bottom:10px;"><img src="${escapeHtml(resolvedFooterLogo)}" alt="Trading Edge" width="110" style="display:inline-block;height:auto;max-width:110px;max-height:32px;object-fit:contain;border:0;" /></div>`
+      : "";
+    const ctaHtml = hasCta
+      ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin:26px 0 6px 0;">
+          <tr>
+            <td align="left">
+              <a href="${safeCtaUrl}" target="_blank" style="display:inline-block;background-color:#F59E0B;color:#0B0F14;font-family:'Segoe UI',Arial,sans-serif;font-size:14px;font-weight:700;text-decoration:none;padding:13px 26px;border-radius:6px;letter-spacing:0.3px;">
+                ${safeCtaText} &rarr;
+              </a>
+            </td>
+          </tr>
+        </table>`
+      : "";
 
-  const html = `<!DOCTYPE html>
+    html = `<!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtml(personalizedSubject)}</title>
-</head>
-<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:'Segoe UI',Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased;">
-  <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color:#f1f5f9;padding:32px 16px;">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>${escapeHtml(personalizedSubject)}</title></head>
+<body style="margin:0;padding:0;background-color:#070A0E;font-family:'Segoe UI',Arial,Helvetica,sans-serif;">
+  <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color:#070A0E;padding:32px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600" style="max-width:600px;width:100%;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600" style="max-width:600px;width:100%;background-color:#131920;border:1px solid #232D3B;border-radius:12px;overflow:hidden;">
+          <!-- Gold Accent Bar -->
+          <tr><td style="height:4px;background-color:#F59E0B;font-size:0;line-height:0;">&nbsp;</td></tr>
           <!-- Header -->
           <tr>
-            <td style="${headerBgStyle}padding:28px 32px;text-align:center;">
-              ${headerLogoHtml}
-              <div>${headerBadgeHtml}</div>
-            </td>
-          </tr>
-
-          <!-- Body -->
-          <tr>
-            <td style="padding:32px 32px 24px 32px;background-color:#ffffff;">
-              <h2 style="margin:0 0 18px 0;font-size:20px;line-height:1.35;font-weight:700;color:#0f172a;">
-                ${escapeHtml(personalizedSubject)}
-              </h2>
-              ${bodyContentHtml}
-              ${ctaSection}
-            </td>
-          </tr>
-
-          <!-- Divider -->
-          <tr>
-            <td style="padding:0 32px;">
+            <td style="background-color:#0B0F14;padding:22px 28px;border-bottom:1px solid #232D3B;">
               <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
                 <tr>
-                  <td style="border-top:1px solid #e2e8f0;height:1px;font-size:0;line-height:0;">&nbsp;</td>
+                  <td align="left" valign="middle">${headerLogoHtml}</td>
+                  <td align="right" valign="middle">
+                    <span style="display:inline-block;background-color:#451A03;border:1px solid #F59E0B;color:#FCD34D;font-size:10px;font-weight:700;letter-spacing:1.2px;padding:4px 10px;border-radius:999px;text-transform:uppercase;">&#9679; LIVE BRIEFING</span>
+                  </td>
                 </tr>
               </table>
             </td>
           </tr>
-
+          <!-- Body -->
+          <tr>
+            <td style="padding:30px 28px;background-color:#131920;">
+              <h2 style="margin:0 0 18px 0;font-size:21px;line-height:1.35;font-weight:700;color:#FFFFFF;">${escapeHtml(personalizedSubject)}</h2>
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color:#0B0F14;border:1px solid #232D3B;border-left:3px solid #F59E0B;border-radius:8px;margin-bottom:20px;">
+                <tr>
+                  <td style="padding:12px 16px;font-size:12px;color:#FCD34D;font-weight:600;letter-spacing:0.3px;">
+                    VIP DESK DISPATCH &bull; PREPARED FOR ${escapeHtml(safeName.toUpperCase())}
+                  </td>
+                </tr>
+              </table>
+              <div style="font-size:15px;line-height:1.65;color:#CBD5E1;">${styledBody}</div>
+              ${ctaHtml}
+            </td>
+          </tr>
           <!-- Footer -->
           <tr>
-            <td style="padding:20px 32px 28px 32px;background-color:#f8fafc;text-align:center;">
+            <td style="background-color:#0B0F14;padding:22px 28px;border-top:1px solid #232D3B;text-align:center;">
               ${footerLogoHtml}
-              <p style="margin:0 0 6px 0;font-size:12px;font-weight:600;color:#475569;">
-                Trading Edge FX Mentorship
+              <p style="margin:0 0 8px 0;font-size:12px;">
+                <a href="https://lms.tradingedgefx.com" style="color:#F59E0B;text-decoration:none;font-weight:600;">Dashboard</a> &nbsp;&bull;&nbsp;
+                <a href="https://lms.tradingedgefx.com" style="color:#F59E0B;text-decoration:none;font-weight:600;">Live Sessions</a> &nbsp;&bull;&nbsp;
+                <a href="https://tradingedgefx.com" style="color:#F59E0B;text-decoration:none;font-weight:600;">Support</a>
               </p>
-              <p style="margin:0;font-size:11px;line-height:1.5;color:#94a3b8;">
-                You are receiving this email as a registered Trading Edge member or Free Training participant.<br />
-                <a href="https://tradingedgefx.com" style="color:#2563eb;text-decoration:none;">tradingedgefx.com</a> &bull; <a href="https://lms.tradingedgefx.com" style="color:#2563eb;text-decoration:none;">Student Portal</a>
+              <p style="margin:0;font-size:11px;line-height:1.5;color:#64748B;">
+                Trading Edge VIP Terminal Dispatch. Educational content only — not financial advice.<br />
+                Sent to your registered Trading Edge account.
               </p>
             </td>
           </tr>
@@ -333,6 +275,224 @@ export function buildAnnouncementEmail({
   </table>
 </body>
 </html>`;
+  } else if (activeTemplate === "emerald-executive") {
+    const headerLogoHtml = resolvedHeaderLogo
+      ? `<img src="${escapeHtml(resolvedHeaderLogo)}" alt="Trading Edge" width="155" style="display:inline-block;height:auto;max-width:155px;max-height:44px;object-fit:contain;border:0;" />`
+      : `<span style="font-size:18px;font-weight:800;letter-spacing:1.5px;color:#FFFFFF;">TRADING EDGE</span>`;
+    const footerLogoHtml = resolvedFooterLogo
+      ? `<div style="margin-bottom:10px;"><img src="${escapeHtml(resolvedFooterLogo)}" alt="Trading Edge" width="115" style="display:inline-block;height:auto;max-width:115px;max-height:34px;object-fit:contain;border:0;" /></div>`
+      : "";
+    const ctaHtml = hasCta
+      ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin:26px 0 6px 0;">
+          <tr>
+            <td align="center">
+              <a href="${safeCtaUrl}" target="_blank" style="display:inline-block;background-color:#032911;color:#FFFFFF;font-family:'Segoe UI',Arial,sans-serif;font-size:14px;font-weight:600;text-decoration:none;padding:13px 32px;border-radius:999px;">
+                ${safeCtaText}
+              </a>
+            </td>
+          </tr>
+        </table>`
+      : "";
+
+    html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>${escapeHtml(personalizedSubject)}</title></head>
+<body style="margin:0;padding:0;background-color:#F6F8F7;font-family:'Segoe UI',Arial,Helvetica,sans-serif;">
+  <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color:#F6F8F7;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600" style="max-width:600px;width:100%;background-color:#FFFFFF;border:1px solid #DCE4DF;border-radius:12px;overflow:hidden;">
+          <!-- Header -->
+          <tr>
+            <td style="background-color:#032911;padding:26px 32px;text-align:center;">
+              ${headerLogoHtml}
+            </td>
+          </tr>
+          <!-- Lime Bottom Accent Stripe -->
+          <tr><td style="height:4px;background-color:#A1F26D;font-size:0;line-height:0;">&nbsp;</td></tr>
+          <!-- Body -->
+          <tr>
+            <td style="padding:32px;background-color:#FFFFFF;">
+              <h2 style="margin:0 0 18px 0;font-size:21px;line-height:1.35;font-weight:700;color:#032911;">${escapeHtml(personalizedSubject)}</h2>
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color:#F4FBF0;border-left:4px solid #032911;border-radius:0 8px 8px 0;margin-bottom:20px;">
+                <tr>
+                  <td style="padding:12px 16px;font-size:13px;color:#032911;font-weight:600;">
+                    Institutional Mentorship Notice &bull; Trading Edge FX
+                  </td>
+                </tr>
+              </table>
+              <div style="font-size:15px;line-height:1.65;color:#334155;">${styledBody}</div>
+              ${ctaHtml}
+            </td>
+          </tr>
+          <!-- Footer -->
+          <tr>
+            <td style="background-color:#EEF2F0;padding:22px 32px;text-align:center;border-top:1px solid #DCE4DF;">
+              ${footerLogoHtml}
+              <p style="margin:0 0 4px 0;font-size:12px;font-weight:700;color:#032911;">Trading Edge — Institutional Forex Mentorship</p>
+              <p style="margin:0;font-size:11px;color:#64748B;">
+                <a href="https://lms.tradingedgefx.com" style="color:#032911;text-decoration:underline;">lms.tradingedgefx.com</a> &bull; &copy; ${new Date().getFullYear()} Trading Edge. All rights reserved.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+  } else if (activeTemplate === "gradient-hero") {
+    const headerLogoHtml = resolvedHeaderLogo
+      ? `<img src="${escapeHtml(resolvedHeaderLogo)}" alt="Trading Edge" width="150" style="display:inline-block;height:auto;max-width:150px;max-height:42px;object-fit:contain;border:0;" />`
+      : `<span style="font-size:17px;font-weight:800;letter-spacing:1.5px;color:#FFFFFF;">TRADING EDGE</span>`;
+    const footerLogoHtml = resolvedFooterLogo
+      ? `<div style="margin-bottom:10px;"><img src="${escapeHtml(resolvedFooterLogo)}" alt="Trading Edge" width="115" style="display:inline-block;height:auto;max-width:115px;max-height:34px;object-fit:contain;border:0;" /></div>`
+      : "";
+    const ctaHtml = hasCta
+      ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin:26px 0 6px 0;">
+          <tr>
+            <td align="center">
+              <a href="${safeCtaUrl}" target="_blank" style="display:inline-block;background-color:#4F46E5;background:linear-gradient(90deg,#4F46E5 0%,#059669 100%);color:#FFFFFF;font-family:'Segoe UI',Arial,sans-serif;font-size:15px;font-weight:600;text-decoration:none;padding:13px 30px;border-radius:10px;">
+                ${safeCtaText}
+              </a>
+            </td>
+          </tr>
+        </table>`
+      : "";
+
+    html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>${escapeHtml(personalizedSubject)}</title></head>
+<body style="margin:0;padding:0;background-color:#EEF2FF;font-family:'Segoe UI',Arial,Helvetica,sans-serif;">
+  <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color:#EEF2FF;padding:28px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600" style="max-width:600px;width:100%;">
+          <!-- Gradient Hero Banner -->
+          <tr>
+            <td style="background-color:#4F46E5;background:linear-gradient(135deg,#4F46E5 0%,#059669 100%);padding:34px 32px 46px 32px;text-align:center;border-radius:18px 18px 24px 24px;">
+              <div style="display:inline-block;background-color:rgba(255,255,255,0.14);padding:8px 16px;border-radius:999px;margin-bottom:14px;">
+                ${headerLogoHtml}
+              </div>
+              <h1 style="margin:0;font-size:23px;line-height:1.3;font-weight:700;color:#FFFFFF;">
+                ${escapeHtml(personalizedSubject)}
+              </h1>
+            </td>
+          </tr>
+          <!-- Overlapping Elevated White Container -->
+          <tr>
+            <td style="padding:0 16px;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin-top:-24px;background-color:#FFFFFF;border-radius:16px;border:1px solid #E2E8F0;box-shadow:0 10px 25px rgba(15,23,42,0.08);">
+                <tr>
+                  <td style="padding:30px 28px;font-size:15px;line-height:1.65;color:#334155;">
+                    ${styledBody}
+                    ${ctaHtml}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <!-- Centered Dark Slate Footer -->
+          <tr>
+            <td style="padding:18px 16px 0 16px;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color:#0F172A;border-radius:14px;">
+                <tr>
+                  <td style="padding:22px 24px;text-align:center;">
+                    ${footerLogoHtml}
+                    <div style="margin-bottom:10px;">
+                      <a href="https://lms.tradingedgefx.com" style="display:inline-block;background-color:#1E293B;border:1px solid #334155;color:#E2E8F0;font-size:12px;font-weight:600;text-decoration:none;padding:6px 16px;border-radius:999px;">
+                        Open Student Portal &rarr;
+                      </a>
+                    </div>
+                    <p style="margin:0;font-size:11px;color:#94A3B8;">
+                      Trading Edge FX &bull; <a href="https://tradingedgefx.com" style="color:#A5B4FC;text-decoration:none;">tradingedgefx.com</a> &bull; Registered Account Notice
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+  } else {
+    // minimal-letter
+    const headerLogoHtml = resolvedHeaderLogo
+      ? `<img src="${escapeHtml(resolvedHeaderLogo)}" alt="Trading Edge" width="135" style="display:block;height:auto;max-width:135px;max-height:36px;object-fit:contain;border:0;" />`
+      : `<span style="font-size:16px;font-weight:700;letter-spacing:0.5px;color:#0F172A;">Trading Edge</span>`;
+    const footerLogoHtml = resolvedFooterLogo
+      ? `<div style="margin-bottom:8px;"><img src="${escapeHtml(resolvedFooterLogo)}" alt="Trading Edge" width="110" style="display:block;height:auto;max-width:110px;max-height:30px;object-fit:contain;border:0;" /></div>`
+      : "";
+    const ctaHtml = hasCta
+      ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin:24px 0 8px 0;">
+          <tr>
+            <td align="left">
+              <a href="${safeCtaUrl}" target="_blank" style="display:inline-block;background-color:#FFFFFF;border:1px solid #0F172A;color:#0F172A;font-family:'Segoe UI',Arial,sans-serif;font-size:14px;font-weight:600;text-decoration:none;padding:10px 22px;border-radius:6px;">
+                ${safeCtaText} &rarr;
+              </a>
+            </td>
+          </tr>
+        </table>`
+      : "";
+    const todayLabel = new Date().toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+
+    html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>${escapeHtml(personalizedSubject)}</title></head>
+<body style="margin:0;padding:0;background-color:#FFFFFF;font-family:Georgia,'Times New Roman',serif;">
+  <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color:#FFFFFF;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="580" style="max-width:580px;width:100%;background-color:#FFFFFF;">
+          <!-- Minimal Header -->
+          <tr>
+            <td style="padding:0 0 18px 0;border-bottom:1px solid #E2E8F0;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                <tr>
+                  <td align="left" valign="middle">${headerLogoHtml}</td>
+                  <td align="right" valign="middle" style="font-family:'Segoe UI',Arial,sans-serif;font-size:12px;color:#64748B;">
+                    ${todayLabel}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <!-- Editorial Body -->
+          <tr>
+            <td style="padding:28px 0 24px 0;font-family:'Segoe UI',Arial,sans-serif;">
+              <h2 style="margin:0 0 18px 0;font-size:22px;line-height:1.3;font-weight:700;color:#0F172A;letter-spacing:-0.3px;">
+                ${escapeHtml(personalizedSubject)}
+              </h2>
+              <div style="font-size:15px;line-height:1.7;color:#334155;">${styledBody}</div>
+              ${ctaHtml}
+            </td>
+          </tr>
+          <!-- Minimal Signature Footer -->
+          <tr>
+            <td style="padding:20px 0 0 0;border-top:1px solid #E2E8F0;font-family:'Segoe UI',Arial,sans-serif;text-align:left;">
+              ${footerLogoHtml}
+              <p style="margin:0 0 6px 0;font-size:13px;font-weight:600;color:#0F172A;">
+                Trading Edge Mentorship Team
+              </p>
+              <p style="margin:0;font-size:11px;line-height:1.5;color:#94A3B8;">
+                Sent to your registered Trading Edge email. Visit <a href="https://lms.tradingedgefx.com" style="color:#475569;text-decoration:underline;">lms.tradingedgefx.com</a>.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+  }
 
   const plainBody = htmlToPlainText(personalizedBody);
   const text = `${personalizedSubject}\n\n${plainBody}${

@@ -41,7 +41,7 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const templateId =
-      typeof body.templateId === "string" ? body.templateId : "official-notice";
+      typeof body.templateId === "string" ? body.templateId : "dark-terminal";
     const subject =
       typeof body.subject === "string" ? body.subject.trim() : "";
     const htmlContent =

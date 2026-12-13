@@ -35,11 +35,13 @@ import {
   Mail,
   Search,
   Send,
+  ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
   UserCheck,
   Users,
+  X,
   XCircle,
 } from "lucide-react";
 import { AnnouncementEditor } from "./_components/AnnouncementEditor";
@@ -191,6 +193,17 @@ export default function AdminAnnouncementsPage() {
     loadHistory();
     loadLogos();
   }, [loadRecipients, loadHistory, loadLogos]);
+
+  React.useEffect(() => {
+    if (!confirmOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !sendingBulk) {
+        setConfirmOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [confirmOpen, sendingBulk]);
 
   const handleUploadLogo = async (
     file: File | undefined,
@@ -1077,58 +1090,120 @@ export default function AdminAnnouncementsPage() {
         </TabsContent>
       </Tabs>
 
-      {/* Bulk Send Confirmation Dialog */}
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Confirm Bulk Announcement</DialogTitle>
-            <DialogDescription>
-              You are about to send{" "}
-              <strong className="text-foreground">
-                &ldquo;{subject}&rdquo;
-              </strong>{" "}
-              individually to{" "}
-              <strong className="text-foreground">
-                {selectedRecipientsList.length}
-              </strong>{" "}
-              {selectedRecipientsList.length === 1 ? "student" : "students"}.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
-            Emails are sent one-by-one via pooled Hostinger SMTP with safe
-            throttling so recipients never see each other&apos;s addresses.
+      {/* Bulk Send Confirmation Modal */}
+      {confirmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-bulk-title"
+          onClick={() => {
+            if (!sendingBulk) setConfirmOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-150"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-lg rounded-2xl border border-white/10 bg-[#111418] p-6 shadow-2xl animate-in zoom-in-95 fade-in duration-150 space-y-5"
+          >
+            {/* Header */}
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1.5">
+                <h2
+                  id="confirm-bulk-title"
+                  className="text-lg font-semibold text-white tracking-tight"
+                >
+                  Confirm Bulk Announcement
+                </h2>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                  <span className="inline-flex items-center rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-medium text-zinc-200">
+                    {selectedTemplateMeta.name}
+                  </span>
+                  <span>&bull;</span>
+                  <span>
+                    {selectedRecipientsList.length}{" "}
+                    {selectedRecipientsList.length === 1
+                      ? "recipient"
+                      : "recipients"}{" "}
+                    selected
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close confirmation dialog"
+                disabled={sendingBulk}
+                onClick={() => setConfirmOpen(false)}
+                className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Summary Block */}
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] divide-y divide-white/10">
+              <div className="flex items-start justify-between gap-4 px-4 py-3">
+                <span className="text-xs font-medium uppercase tracking-wider text-zinc-400 shrink-0 pt-0.5">
+                  Subject
+                </span>
+                <span className="text-sm font-medium text-zinc-100 text-right break-words">
+                  {subject}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-4 py-3">
+                <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+                  Recipients
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/15 border border-blue-400/30 px-2.5 py-0.5 text-xs font-semibold text-blue-300">
+                  <Users className="w-3.5 h-3.5" />
+                  {selectedRecipientsList.length}{" "}
+                  {selectedRecipientsList.length === 1 ? "student" : "students"}
+                </span>
+              </div>
+            </div>
+
+            {/* Delivery Note Box */}
+            <div className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3.5 text-xs leading-relaxed text-zinc-300">
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <p>
+                Emails are delivered individually via pooled Hostinger SMTP with
+                safe throttling so recipients never see each other&apos;s email
+                addresses.
+              </p>
+            </div>
+
+            {/* Action Footer */}
+            <div className="flex items-center justify-end gap-3 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={sendingBulk}
+                onClick={() => setConfirmOpen(false)}
+                className="border-white/15 bg-transparent text-zinc-200 hover:bg-white/10 hover:text-white cursor-pointer"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                disabled={sendingBulk}
+                onClick={handleSendBulk}
+                className="gap-2 bg-blue-600 text-white hover:bg-blue-500 font-medium shadow-sm cursor-pointer"
+              >
+                {sendingBulk ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Sending...
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4" />
+                    Confirm &amp; Send Now
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
-          <DialogFooter className="gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={sendingBulk}
-              onClick={() => setConfirmOpen(false)}
-              className="cursor-pointer"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              disabled={sendingBulk}
-              onClick={handleSendBulk}
-              className="gap-2 cursor-pointer"
-            >
-              {sendingBulk ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Sending ({selectedRecipientsList.length})...
-                </>
-              ) : (
-                <>
-                  <Send className="w-4 h-4" />
-                  Confirm &amp; Send Now
-                </>
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        </div>
+      )}
 
       {/* CLEAR HISTORY CONFIRMATION DIALOG */}
       <Dialog open={clearHistoryOpen} onOpenChange={setClearHistoryOpen}>

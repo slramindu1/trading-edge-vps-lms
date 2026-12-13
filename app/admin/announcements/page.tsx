@@ -284,13 +284,15 @@ export default function AdminAnnouncementsPage() {
   const filteredRecipients = React.useMemo(() => {
     const q = recipientSearch.trim().toLowerCase();
     return allRecipients.filter((r) => {
+      if (audience === "PAID" && r.studentType !== "PAID") return false;
+      if (audience === "FREE" && r.studentType !== "FREE") return false;
       if (!q) return true;
       return (
         r.email.toLowerCase().includes(q) ||
         (r.name || "").toLowerCase().includes(q)
       );
     });
-  }, [allRecipients, recipientSearch]);
+  }, [allRecipients, audience, recipientSearch]);
 
   const allFilteredSelected =
     filteredRecipients.length > 0 &&
@@ -589,7 +591,11 @@ export default function AdminAnnouncementsPage() {
                       </div>
                     ) : filteredRecipients.length === 0 ? (
                       <div className="text-center py-8 text-sm text-muted-foreground">
-                        No matching students found.
+                        {!recipientSearch.trim() && audience === "FREE"
+                          ? "No free students found."
+                          : !recipientSearch.trim() && audience === "PAID"
+                          ? "No paid students found."
+                          : "No matching students found."}
                       </div>
                     ) : (
                       filteredRecipients.map((r) => {

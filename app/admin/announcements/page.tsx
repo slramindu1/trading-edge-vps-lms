@@ -36,6 +36,7 @@ import {
   Search,
   Send,
   Sparkles,
+  Trash2,
   Upload,
   UserCheck,
   Users,
@@ -123,6 +124,8 @@ export default function AdminAnnouncementsPage() {
   const [sendingTest, setSendingTest] = React.useState(false);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const [sendingBulk, setSendingBulk] = React.useState(false);
+  const [clearHistoryOpen, setClearHistoryOpen] = React.useState(false);
+  const [clearingHistory, setClearingHistory] = React.useState(false);
 
   // History state
   const [history, setHistory] = React.useState<AnnouncementHistoryItem[]>([]);
@@ -422,6 +425,29 @@ export default function AdminAnnouncementsPage() {
       toast.error("Error sending announcement");
     } finally {
       setSendingBulk(false);
+    }
+  };
+
+  const handleClearHistory = async () => {
+    if (clearingHistory) return;
+    setClearingHistory(true);
+    try {
+      const res = await fetch("/api/admin/announcements/history", {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || "Failed to clear sent history");
+        return;
+      }
+      setHistory([]);
+      setExpandedId(null);
+      setClearHistoryOpen(false);
+      toast.success("Sent history cleared");
+    } catch {
+      toast.error("Failed to clear sent history");
+    } finally {
+      setClearingHistory(false);
     }
   };
 
@@ -922,6 +948,22 @@ export default function AdminAnnouncementsPage() {
             </Card>
           ) : (
             <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">
+                  Showing {history.length}{" "}
+                  {history.length === 1 ? "announcement" : "announcements"}
+                </p>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => setClearHistoryOpen(true)}
+                  className="gap-1.5 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Clear History
+                </Button>
+              </div>
               {history.map((item) => {
                 const isExpanded = expandedId === item.id;
                 return (
@@ -1081,6 +1123,51 @@ export default function AdminAnnouncementsPage() {
                 <>
                   <Send className="w-4 h-4" />
                   Confirm &amp; Send Now
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* CLEAR HISTORY CONFIRMATION DIALOG */}
+      <Dialog open={clearHistoryOpen} onOpenChange={setClearHistoryOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Clear Sent History?</DialogTitle>
+            <DialogDescription>
+              This will permanently delete all{" "}
+              <strong className="text-foreground">{history.length}</strong>{" "}
+              sent announcement logs and recipient delivery records. This action
+              cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={clearingHistory}
+              onClick={() => setClearHistoryOpen(false)}
+              className="cursor-pointer"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={clearingHistory}
+              onClick={handleClearHistory}
+              className="gap-2 cursor-pointer"
+            >
+              {clearingHistory ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Clearing...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-4 h-4" />
+                  Yes, Clear History
                 </>
               )}
             </Button>

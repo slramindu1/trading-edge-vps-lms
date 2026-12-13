@@ -3,6 +3,22 @@ import nodemailer from "nodemailer";
 import { getServerSession } from "@/lib/getServerSession";
 import { buildAnnouncementEmail } from "@/lib/email-templates/announcement";
 
+function resolvePublicAssetUrl(
+  url: string | null | undefined,
+  req: Request
+): string | null {
+  if (!url || !url.trim()) return null;
+  const trimmed = url.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  const base = (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXTAUTH_URL ||
+    new URL(req.url).origin ||
+    "https://lms.tradingedgefx.com"
+  ).replace(/\/$/, "");
+  return `${base}${trimmed.startsWith("/") ? trimmed : `/${trimmed}`}`;
+}
+
 export async function POST(req: Request) {
   try {
     const session = await getServerSession();
@@ -19,6 +35,11 @@ export async function POST(req: Request) {
       typeof body.htmlContent === "string" ? body.htmlContent : "";
     const ctaText = typeof body.ctaText === "string" ? body.ctaText : undefined;
     const ctaUrl = typeof body.ctaUrl === "string" ? body.ctaUrl : undefined;
+    const headerLogoUrl =
+      body.headerLogoUrl === undefined
+        ? resolvePublicAssetUrl("/announcement_logos/logo-white.png", req)
+        : resolvePublicAssetUrl(body.headerLogoUrl, req);
+    const footerLogoUrl = resolvePublicAssetUrl(body.footerLogoUrl, req);
     const sampleName =
       typeof body.sampleName === "string"
         ? body.sampleName
@@ -71,6 +92,8 @@ export async function POST(req: Request) {
       ctaText,
       ctaUrl,
       recipientName: sampleName,
+      headerLogoUrl,
+      footerLogoUrl,
     });
 
     await transporter.sendMail({

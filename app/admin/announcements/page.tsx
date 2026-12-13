@@ -16,6 +16,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import {
   CheckCircle2,
@@ -23,11 +30,13 @@ import {
   ChevronUp,
   Eye,
   History,
+  ImageIcon,
   Loader2,
   Mail,
   Search,
   Send,
   Sparkles,
+  Upload,
   UserCheck,
   Users,
   XCircle,
@@ -130,6 +139,20 @@ export default function AdminAnnouncementsPage() {
   const [ctaText, setCtaText] = React.useState(STARTER_PRESETS[0].ctaText);
   const [ctaUrl, setCtaUrl] = React.useState(STARTER_PRESETS[0].ctaUrl);
 
+  // Logos state (strictly from public/announcement_logos/)
+  const [availableLogos, setAvailableLogos] = React.useState<
+    { name: string; url: string }[]
+  >([]);
+  const [headerLogoUrl, setHeaderLogoUrl] = React.useState<string>(
+    "/announcement_logos/logo-white.png"
+  );
+  const [footerLogoUrl, setFooterLogoUrl] = React.useState<string>("");
+  const [uploadingTarget, setUploadingTarget] = React.useState<
+    "header" | "footer" | null
+  >(null);
+  const headerFileInputRef = React.useRef<HTMLInputElement>(null);
+  const footerFileInputRef = React.useRef<HTMLInputElement>(null);
+
   // Test & Send state
   const [testEmail, setTestEmail] = React.useState("");
   const [sendingTest, setSendingTest] = React.useState(false);
@@ -181,10 +204,67 @@ export default function AdminAnnouncementsPage() {
     }
   }, []);
 
+  const loadLogos = React.useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/announcements/logos", {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.logos)) {
+        setAvailableLogos(data.logos);
+      }
+    } catch {
+      // Ignore silent logo load failure
+    }
+  }, []);
+
   React.useEffect(() => {
     loadRecipients();
     loadHistory();
-  }, [loadRecipients, loadHistory]);
+    loadLogos();
+  }, [loadRecipients, loadHistory, loadLogos]);
+
+  const handleUploadLogo = async (
+    file: File | undefined,
+    target: "header" | "footer"
+  ) => {
+    if (!file) return;
+    setUploadingTarget(target);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/admin/announcements/logos", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok || !data.logo) {
+        toast.error(data.error || "Failed to upload logo");
+        return;
+      }
+      await loadLogos();
+      if (target === "header") {
+        setHeaderLogoUrl(data.logo.url);
+      } else {
+        setFooterLogoUrl(data.logo.url);
+      }
+      toast.success(
+        `Uploaded "${data.logo.name}" and selected for ${
+          target === "header" ? "Header" : "Footer"
+        }`
+      );
+    } catch {
+      toast.error("Failed to upload logo");
+    } finally {
+      setUploadingTarget(null);
+      if (target === "header" && headerFileInputRef.current) {
+        headerFileInputRef.current.value = "";
+      }
+      if (target === "footer" && footerFileInputRef.current) {
+        footerFileInputRef.current.value = "";
+      }
+    }
+  };
 
   const handleAudienceChange = (nextAudience: AudienceType) => {
     setAudience(nextAudience);
@@ -263,8 +343,10 @@ export default function AdminAnnouncementsPage() {
         ctaText,
         ctaUrl,
         recipientName: sampleRecipientName,
+        headerLogoUrl,
+        footerLogoUrl,
       }),
-    [subject, htmlContent, ctaText, ctaUrl, sampleRecipientName]
+    [subject, htmlContent, ctaText, ctaUrl, sampleRecipientName, headerLogoUrl, footerLogoUrl]
   );
 
   const handleApplyPreset = (presetId: string) => {
@@ -299,6 +381,8 @@ export default function AdminAnnouncementsPage() {
           htmlContent,
           ctaText: ctaText.trim() || undefined,
           ctaUrl: ctaUrl.trim() || undefined,
+          headerLogoUrl,
+          footerLogoUrl,
           sampleName: sampleRecipientName,
         }),
       });
@@ -332,6 +416,8 @@ export default function AdminAnnouncementsPage() {
           htmlContent,
           ctaText: ctaText.trim() || null,
           ctaUrl: ctaUrl.trim() || null,
+          headerLogoUrl,
+          footerLogoUrl,
           targetAudience: audience,
           recipients: selectedRecipientsList.map((r) => ({
             email: r.email,
@@ -560,6 +646,123 @@ export default function AdminAnnouncementsPage() {
                 </CardHeader>
 
                 <CardContent className="space-y-4">
+                  {/* Compact Header & Footer Logo Controls */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-border bg-muted/20 p-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium flex items-center gap-1.5">
+                        <ImageIcon className="w-3.5 h-3.5 text-primary" />
+                        Header Logo
+                      </Label>
+                      <div className="flex items-center gap-2">
+                        <Select
+                          value={headerLogoUrl || "__none__"}
+                          onValueChange={(val) =>
+                            setHeaderLogoUrl(val === "__none__" ? "" : val)
+                          }
+                        >
+                          <SelectTrigger className="h-9 flex-1 cursor-pointer text-xs">
+                            <SelectValue placeholder="Select header logo" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__none__" className="cursor-pointer">
+                              No Header Logo
+                            </SelectItem>
+                            {availableLogos.map((logo) => (
+                              <SelectItem
+                                key={logo.url}
+                                value={logo.url}
+                                className="cursor-pointer"
+                              >
+                                {logo.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <input
+                          ref={headerFileInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                          className="hidden"
+                          onChange={(e) =>
+                            handleUploadLogo(e.target.files?.[0], "header")
+                          }
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={uploadingTarget === "header"}
+                          onClick={() => headerFileInputRef.current?.click()}
+                          className="h-9 px-3 text-xs gap-1.5 cursor-pointer shrink-0"
+                        >
+                          {uploadingTarget === "header" ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="w-3.5 h-3.5" />
+                          )}
+                          Upload Logo
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium flex items-center gap-1.5">
+                        <ImageIcon className="w-3.5 h-3.5 text-primary" />
+                        Footer Logo
+                      </Label>
+                      <div className="flex items-center gap-2">
+                        <Select
+                          value={footerLogoUrl || "__none__"}
+                          onValueChange={(val) =>
+                            setFooterLogoUrl(val === "__none__" ? "" : val)
+                          }
+                        >
+                          <SelectTrigger className="h-9 flex-1 cursor-pointer text-xs">
+                            <SelectValue placeholder="Select footer logo" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__none__" className="cursor-pointer">
+                              No Footer Logo
+                            </SelectItem>
+                            {availableLogos.map((logo) => (
+                              <SelectItem
+                                key={logo.url}
+                                value={logo.url}
+                                className="cursor-pointer"
+                              >
+                                {logo.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <input
+                          ref={footerFileInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                          className="hidden"
+                          onChange={(e) =>
+                            handleUploadLogo(e.target.files?.[0], "footer")
+                          }
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={uploadingTarget === "footer"}
+                          onClick={() => footerFileInputRef.current?.click()}
+                          className="h-9 px-3 text-xs gap-1.5 cursor-pointer shrink-0"
+                        >
+                          {uploadingTarget === "footer" ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="w-3.5 h-3.5" />
+                          )}
+                          Upload Logo
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                       <Label htmlFor="ann-subject">Email Subject</Label>

@@ -4,6 +4,8 @@ interface BuildAnnouncementEmailParams {
   ctaText?: string | null;
   ctaUrl?: string | null;
   recipientName?: string | null;
+  headerLogoUrl?: string | null;
+  footerLogoUrl?: string | null;
 }
 
 function escapeHtml(text: string): string {
@@ -89,6 +91,8 @@ export function buildAnnouncementEmail({
   ctaText,
   ctaUrl,
   recipientName,
+  headerLogoUrl,
+  footerLogoUrl,
 }: BuildAnnouncementEmailParams): { subject: string; html: string } {
   const safeName =
     recipientName && recipientName.trim() !== ""
@@ -121,6 +125,20 @@ export function buildAnnouncementEmail({
     `
     : "";
 
+  const resolvedHeaderLogo =
+    headerLogoUrl === undefined
+      ? "/announcement_logos/logo-white.png"
+      : headerLogoUrl?.trim() || "";
+  const resolvedFooterLogo = footerLogoUrl?.trim() || "";
+
+  const headerLogoHtml = resolvedHeaderLogo
+    ? `<img src="${escapeHtml(resolvedHeaderLogo)}" alt="Trading Edge" width="160" style="display:inline-block;height:auto;max-width:160px;max-height:48px;object-fit:contain;border:0;outline:none;text-decoration:none;margin-bottom:8px;" />`
+    : "";
+
+  const footerLogoHtml = resolvedFooterLogo
+    ? `<div style="margin-bottom:10px;"><img src="${escapeHtml(resolvedFooterLogo)}" alt="Trading Edge" width="120" style="display:inline-block;height:auto;max-width:120px;max-height:36px;object-fit:contain;border:0;outline:none;text-decoration:none;" /></div>`
+    : "";
+
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -136,7 +154,7 @@ export function buildAnnouncementEmail({
           <!-- Header -->
           <tr>
             <td style="background-color:#0b1120;background:linear-gradient(135deg,#090d16 0%,#172554 100%);padding:26px 32px;text-align:center;">
-              <img src="https://tradingedgefx.com/logos/logo-white.png" alt="Trading Edge" width="160" style="display:inline-block;height:auto;max-width:160px;border:0;outline:none;text-decoration:none;margin-bottom:8px;" />
+              ${headerLogoHtml}
               <div style="font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#93c5fd;">
                 Official Announcement
               </div>
@@ -170,6 +188,7 @@ export function buildAnnouncementEmail({
           <!-- Footer -->
           <tr>
             <td style="padding:20px 32px 28px 32px;background-color:#f8fafc;text-align:center;">
+              ${footerLogoHtml}
               <p style="margin:0 0 6px 0;font-size:12px;font-weight:600;color:#475569;">
                 Trading Edge FX Mentorship
               </p>

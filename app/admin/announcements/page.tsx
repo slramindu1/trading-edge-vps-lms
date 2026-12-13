@@ -806,30 +806,37 @@ export default function AdminAnnouncementsPage() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="ann-cta-text">
-                        CTA Button Text (Optional)
-                      </Label>
-                      <Input
-                        id="ann-cta-text"
-                        placeholder="e.g. Open Student Portal"
-                        value={ctaText}
-                        onChange={(e) => setCtaText(e.target.value)}
-                      />
+                  {templateId === "custom" ? (
+                    <div className="rounded-lg border border-border bg-muted/25 px-3.5 py-2.5 text-xs text-muted-foreground">
+                      <strong>Custom</strong> layout renders the Header, Message
+                      Body, and Footer only — no CTA button is included.
                     </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="ann-cta-url">
-                        CTA Button URL (Optional)
-                      </Label>
-                      <Input
-                        id="ann-cta-url"
-                        placeholder="https://lms.tradingedgefx.com"
-                        value={ctaUrl}
-                        onChange={(e) => setCtaUrl(e.target.value)}
-                      />
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="ann-cta-text">
+                          Button Text (Optional)
+                        </Label>
+                        <Input
+                          id="ann-cta-text"
+                          placeholder="e.g. Open Student Portal"
+                          value={ctaText}
+                          onChange={(e) => setCtaText(e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="ann-cta-url">
+                          Button Link (Optional)
+                        </Label>
+                        <Input
+                          id="ann-cta-url"
+                          placeholder="https://lms.tradingedgefx.com"
+                          value={ctaUrl}
+                          onChange={(e) => setCtaUrl(e.target.value)}
+                        />
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </CardContent>
               </Card>
             </div>

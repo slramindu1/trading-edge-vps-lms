@@ -1,4 +1,5 @@
 export type EmailTemplateId =
+  | "custom"
   | "dark-terminal"
   | "emerald-executive"
   | "gradient-hero"
@@ -12,6 +13,13 @@ export interface AnnouncementTemplateMeta {
 }
 
 export const ANNOUNCEMENT_TEMPLATES: AnnouncementTemplateMeta[] = [
+  {
+    id: "custom",
+    name: "Custom (Header & Footer Only — No Button)",
+    badge: "NO BUTTON",
+    description:
+      "Clean branded Trading Edge Header, pure customizable message Body, and Footer with zero CTA buttons.",
+  },
   {
     id: "dark-terminal",
     name: "Dark Terminal (VIP Gold & Obsidian)",
@@ -173,11 +181,6 @@ export function buildAnnouncementEmail({
     .replace(/\{\{\s*name\s*\}\}/gi, escapeHtml(safeName))
     .replace(/\{\{\s*email\s*\}\}/gi, escapeHtml(safeEmail));
 
-  const hasCta =
-    Boolean(ctaText && ctaText.trim()) && Boolean(ctaUrl && ctaUrl.trim());
-  const safeCtaText = hasCta ? escapeHtml(ctaText!.trim()) : "";
-  const safeCtaUrl = hasCta ? escapeHtml(ctaUrl!.trim()) : "";
-
   const resolvedHeaderLogo =
     headerLogoUrl === undefined
       ? "/announcement_logos/logo_text_white.png"
@@ -185,6 +188,7 @@ export function buildAnnouncementEmail({
   const resolvedFooterLogo = footerLogoUrl?.trim() || "";
 
   const activeTemplate: EmailTemplateId =
+    templateId === "custom" ||
     templateId === "dark-terminal" ||
     templateId === "emerald-executive" ||
     templateId === "gradient-hero" ||
@@ -192,12 +196,68 @@ export function buildAnnouncementEmail({
       ? templateId
       : "dark-terminal";
 
+  const hasCta =
+    activeTemplate !== "custom" &&
+    Boolean(ctaText && ctaText.trim()) &&
+    Boolean(ctaUrl && ctaUrl.trim());
+  const safeCtaText = hasCta ? escapeHtml(ctaText!.trim()) : "";
+  const safeCtaUrl = hasCta ? escapeHtml(ctaUrl!.trim()) : "";
+
   const isDarkTemplate = activeTemplate === "dark-terminal";
   const styledBody = applyEmailSafeInlineStyles(personalizedBody, isDarkTemplate);
 
   let html = "";
 
-  if (activeTemplate === "dark-terminal") {
+  if (activeTemplate === "custom") {
+    const headerLogoHtml = resolvedHeaderLogo
+      ? `<img src="${escapeHtml(resolvedHeaderLogo)}" alt="Trading Edge" width="155" style="display:inline-block;height:auto;max-width:155px;max-height:46px;object-fit:contain;border:0;margin-bottom:8px;" />`
+      : `<span style="font-size:18px;font-weight:800;letter-spacing:1.5px;color:#FFFFFF;display:inline-block;margin-bottom:6px;">TRADING EDGE</span>`;
+    const footerLogoHtml = resolvedFooterLogo
+      ? `<div style="margin-bottom:10px;"><img src="${escapeHtml(resolvedFooterLogo)}" alt="Trading Edge" width="115" style="display:inline-block;height:auto;max-width:115px;max-height:34px;object-fit:contain;border:0;" /></div>`
+      : "";
+
+    html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>${escapeHtml(personalizedSubject)}</title></head>
+<body style="margin:0;padding:0;background-color:#F1F5F9;font-family:'Segoe UI',Arial,Helvetica,sans-serif;">
+  <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color:#F1F5F9;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600" style="max-width:600px;width:100%;background-color:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px;overflow:hidden;">
+          <!-- Branded Header -->
+          <tr>
+            <td style="background-color:#0B1120;background:linear-gradient(135deg,#090D16 0%,#172554 100%);padding:26px 32px;text-align:center;">
+              ${headerLogoHtml}
+              <div style="font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#93C5FD;">
+                Trading Edge Announcement
+              </div>
+            </td>
+          </tr>
+          <!-- Pure Message Body (No CTA Button) -->
+          <tr>
+            <td style="padding:32px;background-color:#FFFFFF;">
+              <h2 style="margin:0 0 18px 0;font-size:20px;line-height:1.35;font-weight:700;color:#0F172A;">${escapeHtml(personalizedSubject)}</h2>
+              <div style="font-size:15px;line-height:1.65;color:#334155;">${styledBody}</div>
+            </td>
+          </tr>
+          <!-- Branded Footer -->
+          <tr>
+            <td style="background-color:#F8FAFC;padding:22px 32px;border-top:1px solid #E2E8F0;text-align:center;">
+              ${footerLogoHtml}
+              <p style="margin:0 0 6px 0;font-size:12px;font-weight:600;color:#475569;">Trading Edge FX Mentorship</p>
+              <p style="margin:0;font-size:11px;line-height:1.5;color:#94A3B8;">
+                You are receiving this email as a registered Trading Edge member or Free Training participant.<br />
+                <a href="https://tradingedgefx.com" style="color:#2563EB;text-decoration:none;">tradingedgefx.com</a> &bull; <a href="https://lms.tradingedgefx.com" style="color:#2563EB;text-decoration:none;">lms.tradingedgefx.com</a>
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+  } else if (activeTemplate === "dark-terminal") {
     const headerLogoHtml = resolvedHeaderLogo
       ? `<img src="${escapeHtml(resolvedHeaderLogo)}" alt="Trading Edge" width="145" style="display:block;height:auto;max-width:145px;max-height:42px;object-fit:contain;border:0;" />`
       : `<span style="font-size:16px;font-weight:800;letter-spacing:2px;color:#FFFFFF;">TRADING EDGE</span>`;

@@ -13,6 +13,7 @@ import {
   Link2,
   List,
   ListOrdered,
+  Mail,
   UserPlus,
 } from "lucide-react";
 
@@ -94,14 +95,42 @@ export function AnnouncementEditor({
       .run();
   };
 
-  const handleInsertNameVar = () => {
-    editor.chain().focus().insertContent("{{name}}").run();
+  const handleInsertVariable = (tag: string) => {
+    editor.chain().focus().insertContent(tag).run();
   };
 
   return (
-    <div className="w-full rounded-lg border border-border overflow-hidden bg-background">
-      {/* Formatting Toolbar */}
-      <div className="flex flex-wrap items-center gap-1 p-2 border-b border-border bg-muted/40">
+    <div className="space-y-2">
+      {/* Click-to-Insert Variable Pills */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/25 px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => handleInsertVariable("{{name}}")}
+            className="h-7 px-2.5 text-xs font-medium gap-1.5 cursor-pointer bg-primary/15 text-primary hover:bg-primary/25 border border-primary/25"
+          >
+            <UserPlus className="w-3.5 h-3.5" />+ Student Name
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => handleInsertVariable("{{email}}")}
+            className="h-7 px-2.5 text-xs font-medium gap-1.5 cursor-pointer bg-primary/15 text-primary hover:bg-primary/25 border border-primary/25"
+          >
+            <Mail className="w-3.5 h-3.5" />+ Student Email
+          </Button>
+        </div>
+        <span className="text-[11px] text-muted-foreground">
+          Click a tag to insert each student&apos;s real details automatically.
+        </span>
+      </div>
+
+      <div className="w-full rounded-lg border border-border overflow-hidden bg-background">
+        {/* Formatting Toolbar */}
+        <div className="flex flex-wrap items-center gap-1 p-2 border-b border-border bg-muted/40">
         <Button
           type="button"
           size="sm"
@@ -186,23 +215,11 @@ export function AnnouncementEditor({
         >
           <Highlighter className="w-4 h-4" />
         </Button>
-
-        <div className="ml-auto">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={handleInsertNameVar}
-            className="h-7 px-2.5 text-xs gap-1 cursor-pointer"
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            Insert {"{{name}}"}
-          </Button>
-        </div>
       </div>
 
       {/* Editor Content */}
       <EditorContent editor={editor} />
+      </div>
     </div>
   );
 }

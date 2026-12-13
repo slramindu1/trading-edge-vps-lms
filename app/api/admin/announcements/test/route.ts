@@ -92,6 +92,7 @@ export async function POST(req: Request) {
       ctaText,
       ctaUrl,
       recipientName: sampleName,
+      recipientEmail: testEmail,
       headerLogoUrl,
       footerLogoUrl,
     });

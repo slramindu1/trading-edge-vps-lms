@@ -333,7 +333,11 @@ export default function AdminAnnouncementsPage() {
   );
 
   const sampleRecipientName =
-    selectedRecipientsList[0]?.name || "Alex";
+    selectedRecipientsList[0]?.name || "Kasun Perera";
+  const sampleRecipientEmail =
+    selectedRecipientsList[0]?.email || "kasun@example.com";
+
+  const hasNameVariable = /\{\{\s*name\s*\}\}/i.test(htmlContent);
 
   const livePreview = React.useMemo(
     () =>
@@ -343,10 +347,20 @@ export default function AdminAnnouncementsPage() {
         ctaText,
         ctaUrl,
         recipientName: sampleRecipientName,
+        recipientEmail: sampleRecipientEmail,
         headerLogoUrl,
         footerLogoUrl,
       }),
-    [subject, htmlContent, ctaText, ctaUrl, sampleRecipientName, headerLogoUrl, footerLogoUrl]
+    [
+      subject,
+      htmlContent,
+      ctaText,
+      ctaUrl,
+      sampleRecipientName,
+      sampleRecipientEmail,
+      headerLogoUrl,
+      footerLogoUrl,
+    ]
   );
 
   const handleApplyPreset = (presetId: string) => {
@@ -792,6 +806,12 @@ export default function AdminAnnouncementsPage() {
                       value={htmlContent}
                       onChange={setHtmlContent}
                     />
+                    {!hasNameVariable && (
+                      <p className="text-xs text-amber-500/90 pt-0.5">
+                        Tip: Click <strong>+ Student Name</strong> if you want
+                        each student to receive their own name in the greeting.
+                      </p>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">

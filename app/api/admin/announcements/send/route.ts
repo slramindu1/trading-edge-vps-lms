@@ -156,6 +156,7 @@ export async function POST(req: Request) {
           ctaText,
           ctaUrl,
           recipientName: recipient.name || "Trader",
+          recipientEmail: recipient.email,
           headerLogoUrl,
           footerLogoUrl,
         });

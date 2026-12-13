@@ -4,6 +4,7 @@ interface BuildAnnouncementEmailParams {
   ctaText?: string | null;
   ctaUrl?: string | null;
   recipientName?: string | null;
+  recipientEmail?: string | null;
   headerLogoUrl?: string | null;
   footerLogoUrl?: string | null;
 }
@@ -91,6 +92,7 @@ export function buildAnnouncementEmail({
   ctaText,
   ctaUrl,
   recipientName,
+  recipientEmail,
   headerLogoUrl,
   footerLogoUrl,
 }: BuildAnnouncementEmailParams): { subject: string; html: string } {
@@ -98,12 +100,17 @@ export function buildAnnouncementEmail({
     recipientName && recipientName.trim() !== ""
       ? recipientName.trim()
       : "Trader";
+  const safeEmail =
+    recipientEmail && recipientEmail.trim() !== ""
+      ? recipientEmail.trim()
+      : "";
 
-  const personalizedSubject = subject.replace(/{{\s*name\s*}}/gi, safeName);
-  const personalizedBody = htmlContent.replace(
-    /{{\s*name\s*}}/gi,
-    escapeHtml(safeName)
-  );
+  const personalizedSubject = subject
+    .replace(/\{\{\s*name\s*\}\}/gi, safeName)
+    .replace(/\{\{\s*email\s*\}\}/gi, safeEmail);
+  const personalizedBody = htmlContent
+    .replace(/\{\{\s*name\s*\}\}/gi, escapeHtml(safeName))
+    .replace(/\{\{\s*email\s*\}\}/gi, escapeHtml(safeEmail));
   const styledBody = applyEmailSafeInlineStyles(personalizedBody);
 
   const hasCta =

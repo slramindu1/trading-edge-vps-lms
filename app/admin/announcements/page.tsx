@@ -405,11 +405,17 @@ export default function AdminAnnouncementsPage() {
         return;
       }
 
-      toast.success(
-        `Sent to ${data.sentCount} of ${data.totalRecipients} students${
-          data.failedCount > 0 ? ` (${data.failedCount} failed)` : ""
-        }`
-      );
+      if (data.sentCount === 0 && data.failedCount > 0) {
+        toast.error(
+          `Failed to send to all ${data.totalRecipients} students. Check Sent History for details.`
+        );
+      } else {
+        toast.success(
+          `Sent to ${data.sentCount} of ${data.totalRecipients} students${
+            data.failedCount > 0 ? ` (${data.failedCount} failed)` : ""
+          }`
+        );
+      }
       setConfirmOpen(false);
       await loadHistory();
     } catch {

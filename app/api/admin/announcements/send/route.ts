@@ -127,7 +127,7 @@ export async function POST(req: Request) {
 
     const transporter = nodemailer.createTransport({
       pool: true,
-      maxConnections: 3,
+      maxConnections: 1,
       maxMessages: 100,
       host: process.env.SMTP_HOST,
       port,
@@ -165,12 +165,21 @@ export async function POST(req: Request) {
           footerLogoUrl,
         });
 
-        await transporter.sendMail({
+        const info = await transporter.sendMail({
           from: `"Trading Edge" <${process.env.SMTP_USER}>`,
           to: recipient.email,
           subject: built.subject,
           html: built.html,
           text: built.text,
+        });
+
+        console.log("[ANNOUNCEMENT] Sent:", {
+          to: recipient.email,
+          subject: built.subject,
+          messageId: info.messageId,
+          accepted: info.accepted,
+          rejected: info.rejected,
+          response: info.response,
         });
 
         sentCount++;

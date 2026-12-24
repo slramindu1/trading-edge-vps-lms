@@ -220,10 +220,26 @@ export default function UserList({ searchQuery, statusFilter, studentTypeFilter 
   const statusIdToString = (id: number) =>
     id === 1 ? "active" : id === 2 ? "inactive" : id === 3 ? "pending" : "unknown";
 
+  const isStudentExpired = (user: User): boolean => {
+    if (user.expiry_disabled || !user.is_paid || user.user_type_id !== 2) return false;
+    let targetDate: Date;
+    if (user.expiry_date) {
+      targetDate = new Date(user.expiry_date);
+    } else if (user.payment_date) {
+      targetDate = new Date(user.payment_date);
+      targetDate.setFullYear(targetDate.getFullYear() + 1);
+    } else {
+      targetDate = new Date(user.joined_date);
+      targetDate.setFullYear(targetDate.getFullYear() + 1);
+    }
+    return Date.now() > targetDate.getTime();
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case "active":   return "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200";
       case "inactive": return "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200";
+      case "expired":  return "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200";
       case "pending":  return "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200";
       default:         return "bg-gray-100 text-gray-800";
     }
@@ -258,7 +274,10 @@ export default function UserList({ searchQuery, statusFilter, studentTypeFilter 
               {students.map((user) => {
                 const status  = statusIdToString(user.status_id);
                 const name    = `${user.fname || ""} ${user.lname || ""}`.trim() || "—";
+                const isExpired = isStudentExpired(user);
                 const isBlocked = user.status_id === 2;
+                const isManuallyBlocked = isBlocked && !isExpired;
+                const displayStatus = isBlocked && isExpired ? "expired" : status;
 
                 return (
                   <tr key={user.id} className={`hover:bg-muted/50 transition-colors ${isBlocked ? "opacity-70" : ""}`}>
@@ -272,7 +291,8 @@ export default function UserList({ searchQuery, statusFilter, studentTypeFilter 
                         <div>
                           <p className="font-medium text-foreground text-sm">
                             {name}
-                            {isBlocked && <span className="ml-2 text-xs text-red-500">(Blocked)</span>}
+                            {isManuallyBlocked && <span className="ml-2 text-xs text-red-500">(Blocked)</span>}
+                            {isBlocked && isExpired && <span className="ml-2 text-xs text-amber-500">(Expired)</span>}
                             {user.expiry_disabled && (
                               <span className="ml-1 text-xs text-blue-500">∞</span>
                             )}
@@ -291,8 +311,8 @@ export default function UserList({ searchQuery, statusFilter, studentTypeFilter 
 
                     {/* Status */}
                     <td className="px-5 py-4">
-                      <Badge className={getStatusColor(status)}>
-                        {status}{isBlocked && " 🔒"}
+                      <Badge className={getStatusColor(displayStatus)}>
+                        {displayStatus}{isManuallyBlocked && " 🔒"}
                       </Badge>
                     </td>
 

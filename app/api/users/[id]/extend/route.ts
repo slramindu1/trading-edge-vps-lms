@@ -41,7 +41,7 @@ export async function POST(
 
     const updated = await prisma.user.update({
       where: { id },
-      data: { expiry_date: newExpiry },
+      data: { expiry_date: newExpiry, status_id: 1 },
     });
 
     return NextResponse.json({

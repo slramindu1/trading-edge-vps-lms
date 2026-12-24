@@ -313,7 +313,7 @@ export default function UserList({ searchQuery, statusFilter, studentTypeFilter 
                       <div className="flex flex-wrap items-center gap-1.5">
                         {isBlocked && (
                           <Badge className={getStatusColor("inactive")}>
-                            blocked 🔒
+                            inactive 🔒
                           </Badge>
                         )}
                         {isExpired && (

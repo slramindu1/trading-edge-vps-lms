@@ -1,8 +1,13 @@
 // app/api/users/route.ts
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { isFeatureEnabled } from "@/lib/feature-flags"
+import { deactivateExpiredUsers } from "@/lib/account-expiry"
 
 export async function GET(request: Request) {
+  if (await isFeatureEnabled("auto-deactivation")) {
+    await deactivateExpiredUsers();
+  }
   const params = new URL(request.url).searchParams;
   const searchQuery   = params.get("searchQuery")   || "";
   const statusFilter  = params.get("statusFilter")  || "all";

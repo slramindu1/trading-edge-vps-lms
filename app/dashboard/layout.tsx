@@ -7,6 +7,7 @@ import { getSession } from "@/lib/getSession";
 import { redirect } from "next/navigation";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { prisma } from "@/lib/prisma";
+import { getEffectiveExpiryDate } from "@/lib/account-expiry";
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const session = await getSession();
@@ -22,6 +23,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const dbUser = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: {
+      user_type_id: true,
+      is_paid: true,
       expiry_disabled: true,
       expiry_date: true,
       payment_date: true,
@@ -31,18 +34,17 @@ export default async function DashboardLayout({ children }: { children: ReactNod
 
   let expiryBanner = null;
   if (dbUser && !dbUser.expiry_disabled) {
-    let targetDate: Date;
-    if (dbUser.expiry_date) {
-      targetDate = new Date(dbUser.expiry_date);
-    } else if (dbUser.payment_date) {
-      targetDate = new Date(dbUser.payment_date);
-      targetDate.setFullYear(targetDate.getFullYear() + 1);
-    } else {
-      targetDate = new Date(dbUser.joined_date);
-      targetDate.setFullYear(targetDate.getFullYear() + 1);
+    const targetDate = getEffectiveExpiryDate(dbUser);
+    const distance = targetDate.getTime() - Date.now();
+
+    if (distance < 0 && dbUser.is_paid && (await isFeatureEnabled("auto-deactivation"))) {
+      await prisma.user.update({
+        where: { id: session.user.id },
+        data: { status_id: 2 },
+      });
+      redirect("/sign-in?reason=account_expired");
     }
 
-    const distance = targetDate.getTime() - Date.now();
     const daysLeft = Math.ceil(distance / (1000 * 60 * 60 * 24));
     
     if (daysLeft <= 30 && daysLeft >= 0) {

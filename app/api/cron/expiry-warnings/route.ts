@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { mailTransporter } from "@/lib/mail";
+import { isFeatureEnabled } from "@/lib/feature-flags";
+import { deactivateExpiredUsers, getEffectiveExpiryDate } from "@/lib/account-expiry";
 
 // GET /api/cron/expiry-warnings?key=CRON_SECRET
 // Call this daily from a cron service (e.g. crontab, EasyCron, etc.)
@@ -44,14 +46,7 @@ export async function GET(request: NextRequest) {
     });
 
     for (const user of candidates) {
-      // Determine effective expiry date
-      let expiryDate: Date;
-      if (user.expiry_date) {
-        expiryDate = new Date(user.expiry_date);
-      } else {
-        expiryDate = new Date(user.joined_date);
-        expiryDate.setFullYear(expiryDate.getFullYear() + 1);
-      }
+      const expiryDate = getEffectiveExpiryDate(user);
 
       // Check if expiry falls within today's warning window
       if (expiryDate >= windowStart && expiryDate <= windowEnd) {
@@ -71,9 +66,15 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  const deactivatedCount = (await isFeatureEnabled("auto-deactivation"))
+    ? await deactivateExpiredUsers(now)
+    : 0;
+
   return NextResponse.json({
     success: true,
-    message: `Expiry warning emails sent: ${emailsSent}`,
+    message: `Expiry warning emails sent: ${emailsSent}, expired accounts deactivated: ${deactivatedCount}`,
+    emailsSent,
+    deactivatedCount,
     timestamp: now.toISOString(),
   });
 }

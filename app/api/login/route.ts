@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { mailTransporter } from "@/lib/mail";
 import { isFeatureEnabled } from "@/lib/feature-flags";
+import { isUserAccountExpired } from "@/lib/account-expiry";
 
 export async function POST(request: NextRequest) {
   try {
@@ -21,6 +22,17 @@ export async function POST(request: NextRequest) {
 
     if (user.status_id === 3) {
       return NextResponse.json({ error: "Account is pending approval. Please wait for admin approval." }, { status: 403 });
+    }
+
+    if ((await isFeatureEnabled("auto-deactivation")) && isUserAccountExpired(user)) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { status_id: 2 },
+      });
+      return NextResponse.json(
+        { error: "Your subscription has expired. Please contact support to renew your access." },
+        { status: 403 }
+      );
     }
 
     if (!user.password) {

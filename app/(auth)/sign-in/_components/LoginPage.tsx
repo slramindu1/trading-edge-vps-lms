@@ -27,6 +27,7 @@ export default function LoginPage() {
   const redirectUrl = searchParams.get("redirect");
   const reason = searchParams.get("reason");
   const sessionExpired = reason === "session_expired";
+  const accountExpired = reason === "account_expired";
 
   const [step, setStep] = useState<Step>("CREDENTIALS");
   const [email, setEmail] = useState("");
@@ -184,6 +185,15 @@ export default function LoginPage() {
 
   return (
     <Card className="w-full max-w-md mx-auto">
+      {accountExpired && (
+        <div className="mx-6 mt-6 flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3">
+          <ShieldAlert className="h-4 w-4 text-red-400 mt-0.5 shrink-0" />
+          <div>
+            <p className="text-sm font-medium text-red-400">Subscription Expired</p>
+            <p className="text-xs text-red-400/80 mt-0.5">Your 1-year access has expired. Please contact support to renew your subscription.</p>
+          </div>
+        </div>
+      )}
       {sessionExpired && (
         <div className="mx-6 mt-6 flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
           <ShieldAlert className="h-4 w-4 text-amber-400 mt-0.5 shrink-0" />

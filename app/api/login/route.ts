@@ -25,10 +25,6 @@ export async function POST(request: NextRequest) {
     }
 
     if ((await isFeatureEnabled("auto-deactivation")) && isUserAccountExpired(user)) {
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { status_id: 2 },
-      });
       return NextResponse.json(
         { error: "Your subscription has expired. Please contact support to renew your access." },
         { status: 403 }

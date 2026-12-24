@@ -1,13 +1,9 @@
 // app/api/users/route.ts
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { isFeatureEnabled } from "@/lib/feature-flags"
-import { deactivateExpiredUsers } from "@/lib/account-expiry"
+import { isUserAccountExpired } from "@/lib/account-expiry"
 
 export async function GET(request: Request) {
-  if (await isFeatureEnabled("auto-deactivation")) {
-    await deactivateExpiredUsers();
-  }
   const params = new URL(request.url).searchParams;
   const searchQuery   = params.get("searchQuery")   || "";
   const statusFilter  = params.get("statusFilter")  || "all";
@@ -25,6 +21,8 @@ export async function GET(request: Request) {
     }
   };
 
+  const isComputedFilter = statusFilter === "expired" || statusFilter === "active";
+
   const where: any = {
     AND: [
       searchQuery ? {
@@ -34,40 +32,59 @@ export async function GET(request: Request) {
           { email:  { contains: searchQuery, mode: "insensitive" } },
         ],
       } : {},
-      statusFilter !== "all" ? { status_id: statusFilterToId(statusFilter) } : {},
+      !isComputedFilter && statusFilter !== "all" ? { status_id: statusFilterToId(statusFilter) } : {},
+      statusFilter === "active" ? { status_id: 1 } : {},
       studentType  !== "all" ? { student_type: studentType  } : {},
       isPaidFilter !== "all" ? { is_paid: isPaidFilter === "true" } : {},
     ],
   };
 
-  const [total, users] = await Promise.all([
-    prisma.user.count({ where }),
-    prisma.user.findMany({
+  const userSelect = {
+    id:               true,
+    fname:            true,
+    lname:            true,
+    email:            true,
+    status_id:        true,
+    user_type_id:     true,
+    student_type:     true,
+    is_paid:          true,
+    joined_date:      true,
+    expiry_disabled:  true,
+    expiry_date:      true,
+    payment_date:     true,
+    sessions: {
+      orderBy: { lastSeenAt: "desc" as const },
+      take:    1,
+      select:  { lastSeenAt: true },
+    },
+  };
+
+  let total: number;
+  let users: any[];
+
+  if (isComputedFilter) {
+    const allMatching = await prisma.user.findMany({
       where,
-      select: {
-        id:               true,
-        fname:            true,
-        lname:            true,
-        email:            true,
-        status_id:        true,
-        user_type_id:     true,
-        student_type:     true,
-        is_paid:          true,
-        joined_date:      true,
-        expiry_disabled:  true,
-        expiry_date:      true,
-        payment_date:     true,
-        sessions: {
-          orderBy: { lastSeenAt: "desc" },
-          take:    1,
-          select:  { lastSeenAt: true },
-        },
-      },
+      select: userSelect,
       orderBy: { joined_date: "desc" },
-      skip: (page - 1) * limit,
-      take: limit,
-    }),
-  ]);
+    });
+    const filtered = allMatching.filter((u) =>
+      statusFilter === "expired" ? isUserAccountExpired(u) : !isUserAccountExpired(u)
+    );
+    total = filtered.length;
+    users = filtered.slice((page - 1) * limit, page * limit);
+  } else {
+    [total, users] = await Promise.all([
+      prisma.user.count({ where }),
+      prisma.user.findMany({
+        where,
+        select: userSelect,
+        orderBy: { joined_date: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+    ]);
+  }
 
   const usersWithLastLogin = users.map((u) => ({
     ...u,

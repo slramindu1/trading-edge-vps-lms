@@ -38,10 +38,6 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     const distance = targetDate.getTime() - Date.now();
 
     if (distance < 0 && dbUser.is_paid && (await isFeatureEnabled("auto-deactivation"))) {
-      await prisma.user.update({
-        where: { id: session.user.id },
-        data: { status_id: 2 },
-      });
       redirect("/sign-in?reason=account_expired");
     }
 

@@ -60,8 +60,8 @@ export default function UsersPage() {
               {/* Status filter */}
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Status:</span>
-                <div className="flex gap-1">
-                  {["all", "active", "inactive", "pending"].map((status) => (
+                <div className="flex flex-wrap gap-1">
+                  {["all", "active", "inactive", "expired", "pending"].map((status) => (
                     <Button
                       key={status}
                       variant={statusFilter === status ? "default" : "outline"}

@@ -276,11 +276,10 @@ export default function UserList({ searchQuery, statusFilter, studentTypeFilter 
                 const name    = `${user.fname || ""} ${user.lname || ""}`.trim() || "—";
                 const isExpired = isStudentExpired(user);
                 const isBlocked = user.status_id === 2;
-                const isManuallyBlocked = isBlocked && !isExpired;
-                const displayStatus = isBlocked && isExpired ? "expired" : status;
+                const isInactiveRow = isBlocked || isExpired;
 
                 return (
-                  <tr key={user.id} className={`hover:bg-muted/50 transition-colors ${isBlocked ? "opacity-70" : ""}`}>
+                  <tr key={user.id} className={`hover:bg-muted/50 transition-colors ${isInactiveRow ? "opacity-75" : ""}`}>
                     {/* Student */}
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
@@ -291,8 +290,8 @@ export default function UserList({ searchQuery, statusFilter, studentTypeFilter 
                         <div>
                           <p className="font-medium text-foreground text-sm">
                             {name}
-                            {isManuallyBlocked && <span className="ml-2 text-xs text-red-500">(Blocked)</span>}
-                            {isBlocked && isExpired && <span className="ml-2 text-xs text-amber-500">(Expired)</span>}
+                            {isBlocked && <span className="ml-2 text-xs text-red-500">(Blocked)</span>}
+                            {isExpired && <span className="ml-2 text-xs text-amber-500">(Expired)</span>}
                             {user.expiry_disabled && (
                               <span className="ml-1 text-xs text-blue-500">∞</span>
                             )}
@@ -311,9 +310,23 @@ export default function UserList({ searchQuery, statusFilter, studentTypeFilter 
 
                     {/* Status */}
                     <td className="px-5 py-4">
-                      <Badge className={getStatusColor(displayStatus)}>
-                        {displayStatus}{isManuallyBlocked && " 🔒"}
-                      </Badge>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {isBlocked && (
+                          <Badge className={getStatusColor("inactive")}>
+                            blocked 🔒
+                          </Badge>
+                        )}
+                        {isExpired && (
+                          <Badge className={getStatusColor("expired")}>
+                            expired
+                          </Badge>
+                        )}
+                        {!isBlocked && !isExpired && (
+                          <Badge className={getStatusColor(status)}>
+                            {status}
+                          </Badge>
+                        )}
+                      </div>
                     </td>
 
                     {/* Joined */}

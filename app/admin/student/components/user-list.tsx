@@ -221,7 +221,8 @@ export default function UserList({ searchQuery, statusFilter, studentTypeFilter 
     id === 1 ? "active" : id === 2 ? "inactive" : id === 3 ? "pending" : "unknown";
 
   const isStudentExpired = (user: User): boolean => {
-    if (user.expiry_disabled || !user.is_paid || user.user_type_id !== 2) return false;
+    const isPaid = Boolean(user.is_paid) || user.student_type === "PAID";
+    if (user.expiry_disabled || !isPaid || user.user_type_id !== 2) return false;
     let targetDate: Date;
     if (user.expiry_date) {
       targetDate = new Date(user.expiry_date);

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 export interface ExpiryUserFields {
   user_type_id?: number;
   is_paid?: boolean;
+  student_type?: string;
   expiry_disabled?: boolean;
   expiry_date: Date | null;
   payment_date: Date | null;
@@ -38,7 +39,8 @@ export function isUserAccountExpired(
 ): boolean {
   if (user.expiry_disabled) return false;
   if (user.user_type_id !== undefined && user.user_type_id !== 2) return false;
-  if (user.is_paid !== undefined && !user.is_paid) return false;
+  const isPaid = Boolean(user.is_paid) || user.student_type === "PAID";
+  if (!isPaid) return false;
 
   const expiryDate = getEffectiveExpiryDate(user);
   return now.getTime() > expiryDate.getTime();

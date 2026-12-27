@@ -25,6 +25,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     select: {
       user_type_id: true,
       is_paid: true,
+      student_type: true,
       expiry_disabled: true,
       expiry_date: true,
       payment_date: true,
@@ -36,8 +37,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   if (dbUser && !dbUser.expiry_disabled) {
     const targetDate = getEffectiveExpiryDate(dbUser);
     const distance = targetDate.getTime() - Date.now();
+    const isPaid = Boolean(dbUser.is_paid) || dbUser.student_type === "PAID";
 
-    if (distance < 0 && dbUser.is_paid && (await isFeatureEnabled("auto-deactivation"))) {
+    if (distance < 0 && isPaid && (await isFeatureEnabled("auto-deactivation"))) {
       redirect("/sign-in?reason=account_expired");
     }
 

@@ -100,7 +100,7 @@ export function BillingPortalClient({
         : Math.min(remaining, billing.monthlyTarget);
 
     items.push({
-      label: "Next Installment (Current Cycle)",
+      label: "Next Installment (Jan 30 Milestone)",
       dueDate: firstDue.toLocaleDateString("en-GB", {
         day: "numeric",
         month: "short",
@@ -110,18 +110,19 @@ export function BillingPortalClient({
       note:
         billing.currentMonthPaid > 0
           ? `Rs. ${billing.currentMonthPaid.toLocaleString()} already paid of Rs. ${billing.monthlyTarget.toLocaleString()}`
-          : "Monthly installment",
+          : "Primary installment due on 30th",
     });
     remaining -= firstAmount;
 
+    const futureMonthlyRate = 1500;
     let monthOffset = 1;
-    while (remaining > 0 && monthOffset <= 6) {
+    while (remaining > 0 && monthOffset <= 12) {
       const next = new Date(firstDue);
       next.setMonth(next.getMonth() + monthOffset);
       // Clamp to 30th (or last day of Feb)
       const targetDay = next.getMonth() === 1 ? 28 : 30;
       next.setDate(targetDay);
-      const installment = Math.min(remaining, billing.monthlyTarget);
+      const installment = Math.min(remaining, futureMonthlyRate);
       items.push({
         label: `Future Installment #${monthOffset + 1}`,
         dueDate: next.toLocaleDateString("en-GB", {
@@ -131,9 +132,9 @@ export function BillingPortalClient({
         }),
         amount: installment,
         note:
-          installment < billing.monthlyTarget
+          installment < futureMonthlyRate
             ? "Final remaining balance"
-            : "Monthly installment (30th)",
+            : "Monthly Rs. 1,500 installment (30th)",
       });
       remaining -= installment;
       monthOffset++;
@@ -197,8 +198,7 @@ export function BillingPortalClient({
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <div className="space-y-6">
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
@@ -563,7 +563,6 @@ export function BillingPortalClient({
             </CardContent>
           </Card>
         </div>
-      </div>
     </div>
   );
 }

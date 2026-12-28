@@ -90,6 +90,7 @@ export async function GET(request: NextRequest) {
     const nextMonthPaid = completedCycle
       ? Math.max(0, rawMonthPaid - billing.monthlyTarget)
       : rawMonthPaid;
+    const nextMonthlyTarget = completedCycle ? 1500 : billing.monthlyTarget;
 
     await prisma.$transaction([
       prisma.billingSubmission.update({
@@ -101,6 +102,7 @@ export async function GET(request: NextRequest) {
         data: {
           billingStatus: "active",
           totalPaid: newTotalPaid,
+          monthlyTarget: nextMonthlyTarget,
           currentMonthPaid: nextMonthPaid,
           nextDueDate,
         },

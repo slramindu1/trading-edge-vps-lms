@@ -73,8 +73,8 @@ export async function getOrInitPlatformBilling() {
       billingStatus: "active",
       totalAgreed: 21500,
       totalPaid: 9000,
-      monthlyTarget: 4500,
-      currentMonthPaid: 1500,
+      monthlyTarget: 7500,
+      currentMonthPaid: 0,
       nextDueDate: new Date("2027-01-30T23:59:59+05:30"),
     },
   });

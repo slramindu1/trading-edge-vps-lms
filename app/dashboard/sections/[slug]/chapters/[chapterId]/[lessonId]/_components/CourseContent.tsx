@@ -13,6 +13,7 @@ import { useConfetti } from "@/hooks/use-confetti";
 interface iAppProps {
   data: LessonContentType;
   isLocked?: boolean;
+  isBillingLocked?: boolean;
 }
 
 /* ------------------------------------------
@@ -86,7 +87,7 @@ function VideoPlayer({
   );
 }
 
-export function CourseContent({ data, isLocked }: iAppProps) {
+export function CourseContent({ data, isLocked = false, isBillingLocked = false }: iAppProps) {
   const [Pending, startTransition] = useTransition();
   const { triggerConfetti } = useConfetti();
 
@@ -115,32 +116,51 @@ export function CourseContent({ data, isLocked }: iAppProps) {
 
       {/* PLAYER SECTION */}
       <div className="relative rounded-lg overflow-hidden bg-muted/5">
-        {/* The actual players blurred out if locked */}
-        <div className={cn("transition-all duration-300", isLocked && "blur-xl grayscale-[30%] opacity-50 pointer-events-none")}>
-          {data.lesson.lessonType === "PDF" && (
-            <PDFPlayer pdfUrl={data.lesson.pdfUrl ?? ""} />
-          )}
-          {data.lesson.lessonType === "VIDEO" && (
-            <VideoPlayer
-              thumbnailUrl={data.lesson.thumbnailUrl ?? ""}
-              videoUrl={data.lesson.videoUrl ?? ""}
-            />
-          )}
-        </div>
-
-        {/* Locked Overlay */}
-        {isLocked && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center">
-            <div className="bg-background/70 backdrop-blur-xl border border-white/10 dark:border-white/5 shadow-2xl rounded-2xl p-8 flex flex-col items-center max-w-sm text-center">
-              <div className="w-16 h-16 rounded-full bg-rose-500/10 flex items-center justify-center mb-4 border border-rose-500/20">
-                <Lock className="w-8 h-8 text-rose-500" />
+        {isBillingLocked ? (
+          <>
+            <div className="aspect-video bg-muted/40 rounded-lg" />
+            <div className="absolute inset-0 z-10 flex items-center justify-center">
+              <div className="bg-background/85 backdrop-blur-xl border border-white/10 shadow-2xl rounded-2xl p-8 flex flex-col items-center max-w-sm text-center">
+                <div className="w-16 h-16 rounded-full bg-amber-500/10 flex items-center justify-center mb-4 border border-amber-500/20">
+                  <Lock className="w-8 h-8 text-amber-500" />
+                </div>
+                <h2 className="text-xl font-bold mb-2">Service Temporarily Unavailable</h2>
+                <p className="text-muted-foreground text-sm">
+                  Video playback is currently paused. Please contact your administrator for assistance.
+                </p>
               </div>
-              <h2 className="text-2xl font-bold mb-2">Content Locked</h2>
-              <p className="text-muted-foreground text-sm">
-                This lesson has been locked by the administrator. You do not have access to view it right now.
-              </p>
             </div>
-          </div>
+          </>
+        ) : (
+          <>
+            {/* The actual players blurred out if locked */}
+            <div className={cn("transition-all duration-300", isLocked && "blur-xl grayscale-[30%] opacity-50 pointer-events-none")}>
+              {data.lesson.lessonType === "PDF" && (
+                <PDFPlayer pdfUrl={data.lesson.pdfUrl ?? ""} />
+              )}
+              {data.lesson.lessonType === "VIDEO" && (
+                <VideoPlayer
+                  thumbnailUrl={data.lesson.thumbnailUrl ?? ""}
+                  videoUrl={data.lesson.videoUrl ?? ""}
+                />
+              )}
+            </div>
+
+            {/* Locked Overlay */}
+            {isLocked && (
+              <div className="absolute inset-0 z-10 flex items-center justify-center">
+                <div className="bg-background/70 backdrop-blur-xl border border-white/10 dark:border-white/5 shadow-2xl rounded-2xl p-8 flex flex-col items-center max-w-sm text-center">
+                  <div className="w-16 h-16 rounded-full bg-rose-500/10 flex items-center justify-center mb-4 border border-rose-500/20">
+                    <Lock className="w-8 h-8 text-rose-500" />
+                  </div>
+                  <h2 className="text-2xl font-bold mb-2">Content Locked</h2>
+                  <p className="text-muted-foreground text-sm">
+                    This lesson has been locked by the administrator. You do not have access to view it right now.
+                  </p>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
 

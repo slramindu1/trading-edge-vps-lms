@@ -2,6 +2,7 @@ import { getLessonContent } from "@/app/data/course/get-lesson-content";
 import { CourseContent } from "./_components/CourseContent";
 import { requireUser } from "@/app/data/user/require-user";
 import { getUserLockedContent, isLocked } from "@/app/data/user/check-access";
+import { getPlatformBillingState } from "@/lib/billing";
 
 type Params = Promise<{lessonId:string}>;
 
@@ -18,8 +19,10 @@ export default async function LessonContentPage({params}:{params:Params}){
     const isLessonLocked = isLocked(userLocks, data.lesson.id, "LESSON");
 
     const isLockedState = isSectionLocked || isChapterLocked || isTopicLocked || isLessonLocked;
+    const billingState = await getPlatformBillingState();
+    const isBillingLocked = billingState.effectiveStatus === "locked";
 
     return (
-        <CourseContent data={data} isLocked={isLockedState} />
+        <CourseContent data={data} isLocked={isLockedState} isBillingLocked={isBillingLocked} />
     );
 }

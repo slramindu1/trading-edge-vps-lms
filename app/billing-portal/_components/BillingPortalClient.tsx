@@ -93,6 +93,7 @@ export function BillingPortalClient({
     let remaining = billing.pendingBalance;
     if (remaining <= 0) return items;
 
+    let projectedPaid = billing.totalPaid;
     const firstDue = new Date(billing.nextDueDate);
     const firstAmount =
       billing.currentMonthRemaining > 0
@@ -100,7 +101,7 @@ export function BillingPortalClient({
         : Math.min(remaining, billing.monthlyTarget);
 
     items.push({
-      label: "Next Installment (Jan 30 Milestone)",
+      label: "Next Installment (Current Cycle)",
       dueDate: firstDue.toLocaleDateString("en-GB", {
         day: "numeric",
         month: "short",
@@ -110,19 +111,22 @@ export function BillingPortalClient({
       note:
         billing.currentMonthPaid > 0
           ? `Rs. ${billing.currentMonthPaid.toLocaleString()} already paid of Rs. ${billing.monthlyTarget.toLocaleString()}`
-          : "Primary installment due on 30th",
+          : "Current cycle installment",
     });
     remaining -= firstAmount;
+    projectedPaid += firstAmount;
 
-    const futureMonthlyRate = 1500;
     let monthOffset = 1;
     while (remaining > 0 && monthOffset <= 12) {
       const next = new Date(firstDue);
       next.setMonth(next.getMonth() + monthOffset);
-      // Clamp to 30th (or last day of Feb)
+      // Clamp to 30th (or 28th for Feb)
       const targetDay = next.getMonth() === 1 ? 28 : 30;
       next.setDate(targetDay);
-      const installment = Math.min(remaining, futureMonthlyRate);
+
+      // Month 2 (Feb) is Rs. 4,500 until Rs. 16,500 cumulative is reached; afterwards Rs. 1,500/mo
+      const cycleRate = projectedPaid < 16500 ? 4500 : 1500;
+      const installment = Math.min(remaining, cycleRate);
       items.push({
         label: `Future Installment #${monthOffset + 1}`,
         dueDate: next.toLocaleDateString("en-GB", {
@@ -132,16 +136,20 @@ export function BillingPortalClient({
         }),
         amount: installment,
         note:
-          installment < futureMonthlyRate
+          installment < cycleRate
             ? "Final remaining balance"
+            : cycleRate === 4500
+            ? "Month 2 installment (Rs. 4,500)"
             : "Monthly Rs. 1,500 installment (30th)",
       });
       remaining -= installment;
+      projectedPaid += installment;
       monthOffset++;
     }
     return items;
   }, [
     billing.pendingBalance,
+    billing.totalPaid,
     billing.nextDueDate,
     billing.currentMonthRemaining,
     billing.currentMonthPaid,

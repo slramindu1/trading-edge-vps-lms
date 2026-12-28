@@ -90,7 +90,13 @@ export async function GET(request: NextRequest) {
     const nextMonthPaid = completedCycle
       ? Math.max(0, rawMonthPaid - billing.monthlyTarget)
       : rawMonthPaid;
-    const nextMonthlyTarget = completedCycle ? 1500 : billing.monthlyTarget;
+    // Jan 30 (Rs. 3,000 remaining of 4,500) + Feb (Rs. 4,500) = Rs. 16,500 total paid;
+    // thereafter Rs. 1,500/month for the remaining Rs. 5,000
+    const nextMonthlyTarget = completedCycle
+      ? newTotalPaid >= 16500
+        ? 1500
+        : 4500
+      : billing.monthlyTarget;
 
     await prisma.$transaction([
       prisma.billingSubmission.update({

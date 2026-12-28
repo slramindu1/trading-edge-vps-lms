@@ -333,32 +333,4 @@ model AnnouncementRecipient {
   @@map("announcement_recipients")
 }
 
-model PlatformBilling {
-  id               String   @id @default("global")
-  billingStatus    String   @default("active") // "active" | "locked"
-  totalAgreed      Int      @default(21500)
-  totalPaid        Int      @default(9000)
-  monthlyTarget    Int      @default(4500)
-  currentMonthPaid Int      @default(1500)
-  nextDueDate      DateTime
-  updatedAt        DateTime @updatedAt
-
-  @@map("platform_billing")
-}
-
-model BillingSubmission {
-  id            String    @id @default(cuid())
-  amount        Int
-  reference     String
-  notes         String?
-  slipUrl       String
-  status        String    @default("PENDING") // "PENDING" | "APPROVED" | "REJECTED"
-  approvalToken String    @unique
-  reviewedAt    DateTime?
-  createdAt     DateTime  @default(now())
-
-  @@map("billing_submissions")
-}
-
-
 

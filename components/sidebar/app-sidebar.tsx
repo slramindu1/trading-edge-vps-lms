@@ -8,7 +8,6 @@ import {
   IconSettings,
   IconUsers,
   IconBrush,
-  IconCreditCard,
   IconDiscount2,
   IconSpeakerphone,
   IconVideo,
@@ -80,11 +79,6 @@ const navMainItems = [
     title: "Free Training",
     url: "/admin/free-training",
     icon: IconVideo as TablerIcon,
-  },
-  {
-    title: "Billing & Payments",
-    url: "/billing-portal",
-    icon: IconCreditCard as TablerIcon,
   },
 ];
 

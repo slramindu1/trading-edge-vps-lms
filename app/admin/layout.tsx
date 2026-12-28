@@ -3,7 +3,6 @@ import { getServerSession } from "@/lib/getServerSession";
 import { redirect } from "next/navigation";
 import { AdminLayoutClient } from "./admin-layout-client";
 import { isFeatureEnabled } from "@/lib/feature-flags";
-import { getPlatformBillingState } from "@/lib/billing";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   // Get session on server using server-side function
@@ -17,12 +16,6 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   // Check if user is admin (user_type_id === 1)
   if (session.user.user_type_id !== 1) {
     redirect("/not-admin");
-  }
-
-  // Redirect admin to /billing-portal when platform billing is locked
-  const billingState = await getPlatformBillingState();
-  if (billingState.effectiveStatus === "locked") {
-    redirect("/billing-portal");
   }
   
   // Prepare user data

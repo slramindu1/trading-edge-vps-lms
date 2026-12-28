@@ -88,6 +88,65 @@ export function BillingPortalClient({
     year: "numeric",
   });
 
+  const upcomingSchedule = React.useMemo(() => {
+    const items: { label: string; dueDate: string; amount: number; note: string }[] = [];
+    let remaining = billing.pendingBalance;
+    if (remaining <= 0) return items;
+
+    const firstDue = new Date(billing.nextDueDate);
+    const firstAmount =
+      billing.currentMonthRemaining > 0
+        ? Math.min(remaining, billing.currentMonthRemaining)
+        : Math.min(remaining, billing.monthlyTarget);
+
+    items.push({
+      label: "Next Installment (Current Cycle)",
+      dueDate: firstDue.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+      amount: firstAmount,
+      note:
+        billing.currentMonthPaid > 0
+          ? `Rs. ${billing.currentMonthPaid.toLocaleString()} already paid of Rs. ${billing.monthlyTarget.toLocaleString()}`
+          : "Monthly installment",
+    });
+    remaining -= firstAmount;
+
+    let monthOffset = 1;
+    while (remaining > 0 && monthOffset <= 6) {
+      const next = new Date(firstDue);
+      next.setMonth(next.getMonth() + monthOffset);
+      // Clamp to 30th (or last day of Feb)
+      const targetDay = next.getMonth() === 1 ? 28 : 30;
+      next.setDate(targetDay);
+      const installment = Math.min(remaining, billing.monthlyTarget);
+      items.push({
+        label: `Future Installment #${monthOffset + 1}`,
+        dueDate: next.toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        }),
+        amount: installment,
+        note:
+          installment < billing.monthlyTarget
+            ? "Final remaining balance"
+            : "Monthly installment (30th)",
+      });
+      remaining -= installment;
+      monthOffset++;
+    }
+    return items;
+  }, [
+    billing.pendingBalance,
+    billing.nextDueDate,
+    billing.currentMonthRemaining,
+    billing.currentMonthPaid,
+    billing.monthlyTarget,
+  ]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
@@ -253,6 +312,54 @@ export function BillingPortalClient({
             </CardContent>
           </Card>
         </div>
+
+        {/* Upcoming / Future Payments Schedule */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <CalendarClock className="w-4 h-4 text-blue-500" />
+              Upcoming &amp; Future Installments Schedule
+            </CardTitle>
+            <CardDescription>
+              Scheduled monthly payments due on the 30th of each month until
+              the Rs. {billing.pendingBalance.toLocaleString()} balance is
+              cleared.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {upcomingSchedule.length === 0 ? (
+              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-400 font-medium">
+                All payments are fully settled!
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {upcomingSchedule.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className={`rounded-xl border p-4 space-y-1.5 ${
+                      idx === 0
+                        ? "border-blue-500/40 bg-blue-500/5"
+                        : "border-border bg-muted/20"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {item.label}
+                      </span>
+                      <Badge variant={idx === 0 ? "default" : "outline"} className="text-[10px]">
+                        {item.dueDate}
+                      </Badge>
+                    </div>
+                    <p className="text-xl font-bold">
+                      Rs. {item.amount.toLocaleString()}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{item.note}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Upload Slip + Submissions */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

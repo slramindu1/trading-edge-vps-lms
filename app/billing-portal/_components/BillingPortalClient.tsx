@@ -118,8 +118,11 @@ export function BillingPortalClient({
 
     let monthOffset = 1;
     while (remaining > 0 && monthOffset <= 12) {
-      const next = new Date(firstDue);
-      next.setMonth(next.getMonth() + monthOffset);
+      const next = new Date(
+        firstDue.getFullYear(),
+        firstDue.getMonth() + monthOffset,
+        1
+      );
       // Clamp to 30th (or 28th for Feb)
       const targetDay = next.getMonth() === 1 ? 28 : 30;
       next.setDate(targetDay);

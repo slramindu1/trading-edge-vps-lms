@@ -58,7 +58,8 @@ export function getNextMonthly30th(afterDate: Date = new Date()): Date {
   const targetYear = month > 11 ? year + 1 : year;
   const targetMonth = month % 12;
   const monthStr = String(targetMonth + 1).padStart(2, "0");
-  return new Date(`${targetYear}-${monthStr}-30T23:59:59+05:30`);
+  const dayStr = targetMonth === 1 ? "28" : "30";
+  return new Date(`${targetYear}-${monthStr}-${dayStr}T23:59:59+05:30`);
 }
 
 export async function getOrInitPlatformBilling() {

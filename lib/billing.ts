@@ -75,7 +75,7 @@ export async function getOrInitPlatformBilling() {
       totalPaid: 9000,
       monthlyTarget: 4500,
       currentMonthPaid: 1500,
-      nextDueDate: new Date("2026-12-30T23:59:59+05:30"),
+      nextDueDate: new Date("2027-01-30T23:59:59+05:30"),
     },
   });
 }

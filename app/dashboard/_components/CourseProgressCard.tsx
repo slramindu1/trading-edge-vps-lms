@@ -23,7 +23,7 @@ export function CourseProgressCard({ data, isLocked }: iAppProps) {
 
   return (
     <Card className={cn("group relative py-0 gap-0 transition-all", isLocked && "border-rose-500/20 shadow-md")}>
-      <Link href={isLocked ? "#" : `/dashboard/sections/${section.slug}/chapters`} className={cn(isLocked && "pointer-events-none")}>
+      <Link href={isLocked ? "#" : `/dashboard/sections/${encodeURIComponent(section.slug)}/chapters`} className={cn(isLocked && "pointer-events-none")}>
         <div className="relative w-full rounded-t-lg aspect-video overflow-hidden border-b">
           <Image
             src={section.fileKey}
@@ -45,7 +45,7 @@ export function CourseProgressCard({ data, isLocked }: iAppProps) {
       </Link>
       <CardContent className="p-4">
         <Link
-          href={isLocked ? "#" : `/dashboard/${section.slug}`}
+          href={isLocked ? "#" : `/dashboard/sections/${encodeURIComponent(section.slug)}/chapters`}
           className={cn("font-medium text-lg line-clamp-2 hover:underline group-hover:text-primary transition-colors", isLocked && "pointer-events-none")}
         >
           {section.title}

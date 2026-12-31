@@ -9,21 +9,36 @@ import Link from "next/link";
 
 import { Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 interface iAppProps {
   data: SectionType; // <-- You are receiving only the SECTION
   isLocked?: boolean;
+  isGloballyLocked?: boolean;
 }
 
-export function CourseProgressCard({ data, isLocked }: iAppProps) {
+export function CourseProgressCard({ data, isLocked, isGloballyLocked }: iAppProps) {
   const section = data; // <-- FIX: This is already the section
 
   const { totalLessons, completedLessons, progressPercentage } =
     useCourseProgress({ courseData: section });
 
+  const handleLockedClick = (e: React.MouseEvent) => {
+    if (!isLocked) return;
+    e.preventDefault();
+    toast.error(
+      isGloballyLocked
+        ? "This section is locked for all students"
+        : "You don't have access to this course"
+    );
+  };
+
   return (
     <Card className={cn("group relative py-0 gap-0 transition-all", isLocked && "border-rose-500/20 shadow-md")}>
-      <Link href={isLocked ? "#" : `/dashboard/sections/${encodeURIComponent(section.slug)}/chapters`} className={cn(isLocked && "pointer-events-none")}>
+      <Link
+        href={isLocked ? "#" : `/dashboard/sections/${section.slug}/chapters`}
+        onClick={handleLockedClick}
+      >
         <div className="relative w-full rounded-t-lg aspect-video overflow-hidden border-b">
           <Image
             src={section.fileKey}
@@ -37,7 +52,9 @@ export function CourseProgressCard({ data, isLocked }: iAppProps) {
             <div className="absolute inset-0 flex flex-col items-center justify-center p-4">
               <Lock className="w-12 h-12 text-white/90 drop-shadow-lg mb-2" />
               <p className="text-sm font-medium text-white/90 drop-shadow-md text-center">
-                You don't have access to this course
+                {isGloballyLocked
+                  ? "This section is locked for all students"
+                  : "You don't have access to this course"}
               </p>
             </div>
           )}
@@ -45,8 +62,9 @@ export function CourseProgressCard({ data, isLocked }: iAppProps) {
       </Link>
       <CardContent className="p-4">
         <Link
-          href={isLocked ? "#" : `/dashboard/sections/${encodeURIComponent(section.slug)}/chapters`}
-          className={cn("font-medium text-lg line-clamp-2 hover:underline group-hover:text-primary transition-colors", isLocked && "pointer-events-none")}
+          href={isLocked ? "#" : `/dashboard/${section.slug}`}
+          onClick={handleLockedClick}
+          className="font-medium text-lg line-clamp-2 hover:underline group-hover:text-primary transition-colors"
         >
           {section.title}
         </Link>
@@ -76,9 +94,10 @@ export function CourseProgressCard({ data, isLocked }: iAppProps) {
 
         <Link
           href={isLocked ? "#" : `/dashboard/sections/${section.slug}/chapters`}
+          onClick={handleLockedClick}
           className={buttonVariants({
             variant: isLocked ? "secondary" : "default",
-            className: cn("w-full flex items-center justify-center gap-2 mt-4", isLocked && "cursor-not-allowed opacity-80 pointer-events-none"),
+            className: cn("w-full flex items-center justify-center gap-2 mt-4", isLocked && "cursor-not-allowed opacity-80"),
           })}
         >
           {isLocked ? (

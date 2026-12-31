@@ -35,6 +35,7 @@ export async function getLessonContent(lessonId: string) {
           section: {
             select: {
               slug: true,
+              status: true,
             },
           },
         },

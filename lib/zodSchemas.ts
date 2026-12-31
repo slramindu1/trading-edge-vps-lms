@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const courseStatus = ["Draft", "Published", "Archived"] as const;
+export const courseStatus = ["Draft", "Published", "Archived", "Locked"] as const;
 export const SectionSchema = z.object({
   title: z
     .string()

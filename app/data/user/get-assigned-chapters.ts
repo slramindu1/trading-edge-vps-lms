@@ -5,16 +5,10 @@ import { requireUser } from "./require-user";
 
 export async function getSectionBySlug(slug: string) {
   const user = await requireUser();
-  let decodedSlug = slug;
-  try {
-    decodedSlug = decodeURIComponent(slug);
-  } catch {
-    decodedSlug = slug;
-  }
 
   const data = await prisma.section.findFirst({
     where: {
-      slug: { in: [slug, decodedSlug] },
+      slug,
       enrollments: { some: { userId: user.user.id } },
     },
     select: {
@@ -24,6 +18,7 @@ export async function getSectionBySlug(slug: string) {
       description: true,
       fileKey: true, // section image
       slug: true,
+      status: true,
       chapters: {
         orderBy: { position: "asc" },
         select: {

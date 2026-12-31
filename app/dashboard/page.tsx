@@ -59,13 +59,18 @@ export default async function DashboardPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {enrolledCourses.flatMap((user) =>
-              user.enrollments.map((enrollment) => (
-                <CourseProgressCard
-                  key={enrollment.section.id}
-                  data={enrollment.section}
-                  isLocked={isLocked(userLocks, enrollment.section.id, "SECTION")}
-                />
-              ))
+              user.enrollments.map((enrollment) => {
+                const isGloballyLocked = enrollment.section.status === "Locked";
+                const isUserLocked = isLocked(userLocks, enrollment.section.id, "SECTION");
+                return (
+                  <CourseProgressCard
+                    key={enrollment.section.id}
+                    data={enrollment.section}
+                    isLocked={isGloballyLocked || isUserLocked}
+                    isGloballyLocked={isGloballyLocked}
+                  />
+                );
+              })
             )}
             <DiscordCard />
           </div>

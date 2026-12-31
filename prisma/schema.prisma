@@ -21,6 +21,7 @@ enum CourseStatus {
   Draft
   Published
   Archived
+  Locked
 }
 enum PaymentStatus {
   PENDING

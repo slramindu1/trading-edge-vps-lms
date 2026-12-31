@@ -28,6 +28,7 @@ export async function getEnrolledCourses() {
               smallDescription: true,
               fileKey: true,
               slug: true,
+              status: true,
 
               chapters: {
                 select: {

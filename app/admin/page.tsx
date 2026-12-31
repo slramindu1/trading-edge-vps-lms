@@ -37,7 +37,7 @@ type Section = {
   fileKey: string;
   smallDescription: string;
   slug: string;
-  status: "Draft" | "Published" | "Archived";
+  status: "Draft" | "Published" | "Archived" | "Locked";
   chapters: Chapter[];
 };
 

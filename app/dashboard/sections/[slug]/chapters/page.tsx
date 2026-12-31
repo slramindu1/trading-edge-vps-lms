@@ -38,6 +38,17 @@ export default async function SectionPage({
     );
   }
 
+  if (sectionData.status === "Locked") {
+    return (
+      <EmptyState
+        title="Section Locked"
+        description="This section is locked for all students."
+        buttonText="Back to Dashboard"
+        href="/dashboard"
+      />
+    );
+  }
+
   const isSectionLocked = isLocked(userLocks, sectionData.id, "SECTION");
 
   // Filter out locked chapters ONLY IF the user explicitly shouldn't see them? No, we WANT to see them faded!
